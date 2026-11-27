@@ -15,5 +15,5 @@ export function formatInZone(iso: string, timeZone: string): string {
     hour: 'numeric', minute: '2-digit', timeZone, timeZoneName: 'short',
   })
     .format(new Date(iso))
-    .replace(/[  ]/g, ' ') // some engines put a narrow no-break space before AM/PM
+    .replace(/[\u202f\u00a0]/g, ' ') // some engines put a narrow no-break space before AM/PM
 }

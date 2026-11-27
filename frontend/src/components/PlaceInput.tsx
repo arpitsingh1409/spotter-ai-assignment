@@ -53,10 +53,11 @@ export default function PlaceInput({ label, value, onChange }: Props) {
 
   return (
     <div className="relative">
-      <label htmlFor={id} className="mb-1 block text-[13px] font-semibold text-muted">{label}</label>
+      <label id={`${id}-label`} htmlFor={id} className="mb-1 block text-[13px] font-semibold text-muted">{label}</label>
       <input
         id={id}
         role="combobox"
+        aria-labelledby={`${id}-label`}
         aria-expanded={showList}
         aria-controls={`${id}-list`}
         aria-autocomplete="list"
@@ -68,12 +69,15 @@ export default function PlaceInput({ label, value, onChange }: Props) {
           setText(e.target.value)
           setOpen(true)
           setActive(0)
-          if (value) onChange(null) // a place counts only once picked from the list
+          if (value) {
+            onChange(null) // a place counts only once picked from the list
+            setQ('') // drop the picked label so it is not looked up again
+          }
         }}
         onFocus={() => setOpen(true)}
         onBlur={() => setOpen(false)}
         onKeyDown={onKeyDown}
-        className="w-full rounded-md border border-line bg-card px-3 py-2 text-[15px] placeholder:text-muted/70 focus:border-accent focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-accent/25"
+        className="w-full min-w-0 rounded-md border border-line bg-card px-3 py-2 text-[15px] placeholder:text-muted/70 focus:border-accent focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-accent/25"
       />
       {showList && (
         <ul

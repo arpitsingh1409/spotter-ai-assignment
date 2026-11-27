@@ -11,7 +11,7 @@ function nextFullHour(): string {
 
 const fieldLabel = 'mb-1 block text-[13px] font-semibold text-muted'
 const field =
-  'w-full rounded-md border border-line bg-card px-3 py-2 text-[15px] tabular-nums focus:border-accent focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-accent/25'
+  'w-full min-w-0 rounded-md border border-line bg-card px-3 py-2 text-[15px] tabular-nums focus:border-accent focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-accent/25'
 
 export default function TripForm({ onSubmit, loading }: { onSubmit(input: TripInput): void; loading: boolean }) {
   const [origin, setOrigin] = useState<Place | null>(null)
@@ -31,33 +31,31 @@ export default function TripForm({ onSubmit, loading }: { onSubmit(input: TripIn
     <form onSubmit={submit} className="space-y-3" noValidate>
       <PlaceInput label="From" value={origin} onChange={setOrigin} />
       <PlaceInput label="To" value={destination} onChange={setDestination} />
-      <div className="grid grid-cols-[1fr_8.5rem] gap-3">
-        <div>
-          <label htmlFor="leave" className={fieldLabel}>Leave</label>
+      <div className="min-w-0">
+        <label htmlFor="leave" className={fieldLabel}>Leave</label>
+        <input
+          id="leave"
+          type="datetime-local"
+          required
+          value={departAt}
+          onChange={(e) => setDepartAt(e.target.value)}
+          aria-describedby="leave-hint"
+          className={field}
+        />
+        <p id="leave-hint" className="mt-1 text-[13px] text-muted">Time at the origin.</p>
+      </div>
+      <div className="min-w-0">
+        <label htmlFor="load" className={fieldLabel}>Load</label>
+        <div className="relative w-40 max-w-full">
           <input
-            id="leave"
-            type="datetime-local"
+            id="load"
+            inputMode="numeric"
             required
-            value={departAt}
-            onChange={(e) => setDepartAt(e.target.value)}
-            aria-describedby="leave-hint"
-            className={field}
+            value={load}
+            onChange={(e) => setLoad(e.target.value)}
+            className={`${field} pr-9`}
           />
-          <p id="leave-hint" className="mt-1 text-[13px] text-muted">Time at the origin.</p>
-        </div>
-        <div>
-          <label htmlFor="load" className={fieldLabel}>Load</label>
-          <div className="relative">
-            <input
-              id="load"
-              inputMode="numeric"
-              required
-              value={load}
-              onChange={(e) => setLoad(e.target.value)}
-              className={`${field} pr-9`}
-            />
-            <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-[14px] text-muted">lb</span>
-          </div>
+          <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-[14px] text-muted">lb</span>
         </div>
       </div>
       {missing && (
