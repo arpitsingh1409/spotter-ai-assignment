@@ -2,7 +2,7 @@ from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
 from .serializers import PlaceQuery, PlanRequest, RiskQuery
-from .services import assessment, plans, tomtom
+from .services import assessment, heatmap, plans, tomtom
 
 
 def _checked(serializer_class, data) -> dict:
@@ -34,3 +34,8 @@ def create_plan(request):
 def plan_risk(request, plan_id):
     interval_miles = _checked(RiskQuery, request.query_params)["interval_miles"]
     return Response(assessment.assess_plan(plans.get_plan(plan_id), interval_miles))
+
+
+@api_view(["GET"])
+def plan_heatmap(request, plan_id):
+    return Response(heatmap.heatmap_for_plan(plans.get_plan(plan_id)))
