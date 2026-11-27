@@ -1,6 +1,6 @@
 # Weather-aware truck routing
 
-A React + Django web app that helps a truck driver choose the safest of three routes. You enter where you start, where you are going, when you leave and how heavy the load is. The app finds three truck routes, checks the weather forecast at points along each route for the hour the truck will reach them, scores each point with the risk and load rules from the brief, and recommends one route. The map shows every route coloured by risk, a dot at each checkpoint, a summary label on each route, and a weather picture over the trip corridor that you can move through the next 48 hours with a slider.
+A React + Django web app that helps a truck driver choose the safest of three routes. You enter where you start, where you are going, when you leave and how heavy the load is. The app finds three truck routes, checks the weather forecast at points along each route for the hour the truck will reach them, scores each point with the risk and load rules from the brief, and recommends one route. The map shows every route coloured by risk, a dot at each checkpoint, a summary label on each route, and a weather picture over the trip corridor that you can move through the 48 hours after departure with a slider.
 
 ![Denver to Chicago: three routes coloured by risk, the weather picture over the corridor, and Route A recommended](docs/screenshot.jpg)
 
@@ -51,7 +51,7 @@ Open http://localhost:8080. Inside the container Django runs with debug off, und
 
 All requests and answers are JSON. Every error is `{"error": "<one plain sentence>"}` with a fitting status: 400 for bad input (including two places with no truck route between them), 404 for an unknown or expired plan, 429 for too many requests (60 a minute per visitor), 502 when TomTom or Open-Meteo fails, and 503 when a free allowance is used up ("The weather service is busy. Try again in a minute.").
 
-A search makes three requests in a row: create a plan (the routes), then ask for the risk and the weather picture at the same time. Address suggestions are a fourth request, made while typing. The plan is kept on the server for an hour under a `plan_id`, so the follow-up requests score exactly the routes that were drawn, and switching between 10, 25 and 50 miles does not ask TomTom again.
+A search makes three requests: first the plan (the routes), then the risk and the weather picture together. Address suggestions are a fourth request, made while typing. The plan is kept on the server for an hour under a `plan_id`, so the follow-up requests score exactly the routes that were drawn, and switching between 10, 25 and 50 miles does not ask TomTom again.
 
 ### `GET /api/places?q=denv`
 
@@ -126,7 +126,7 @@ Weather and risk at every checkpoint of every route, each route's summary, and t
 
 ### `GET /api/plans/{plan_id}/heatmap`
 
-The weather picture: a grid of squares over the corridor and a risk level for each square for each of 49 hours (the departure hour and the 48 after it). Answer (trimmed; grid size from a Denver to Chicago run):
+The weather picture: a grid of squares over the corridor and a risk level for each square for each of 49 hours (the departure hour and the 48 after it). Answer (trimmed; the grid size and bounds are from a Denver to Chicago run, the `cells` and `frames` values are illustrative):
 
 ```json
 {"bounds": {"west": -106.66, "south": 38.04, "east": -86.80, "north": 45.18},
@@ -162,7 +162,7 @@ Each checkpoint (and each weather square) gets a level from 0 to 4. Wind uses th
 | Severe | 3 | 45 to under 55 | 0.50 to 1.00 | 2.0 to 3.0 |
 | No Travel | 4 | 55 and over | over 1.00 | over 3.0 |
 
-**Boundaries.** The brief's table has gaps (is 34.5 mph Moderate or High?) and overlaps (0.25 in/hr appears in two columns). The rule used: a value exactly on a boundary goes to the higher level, so 35 mph is High and 0.25 in/hr is High. The one exception is where the brief says "over" for No Travel: 1.00 in/hr of rain and 3.0 in/hr of snow are still Severe, and anything above them is No Travel.
+**Boundaries.** The brief's table has gaps (is 34.5 mph Moderate or High?) and overlaps (0.25 in/hr appears in two levels). The rule used: a value exactly on a boundary goes to the higher level, so 35 mph is High and 0.25 in/hr is High. The one exception is where the brief says "over" for No Travel: 1.00 in/hr of rain and 3.0 in/hr of snow are still Severe, and anything above them is No Travel.
 
 **Load rules**, applied to the wind level, using the cargo weight:
 
@@ -222,18 +222,19 @@ Where the brief is silent or can be read two ways, this is what the app does:
 16. If TomTom gives fewer than three routes, the server asks for a route through a point beside the trip's midpoint, pushed sideways by 15% of the straight-line distance from start to end, once to each side. The road only has to pass within 15 km of that point, so the truck is not sent to a stop there. A detour route is dropped if 90% or more of it runs within 3 miles of a route already found.
 17. The route summaries are on the map itself as labels on the lines, not only in the side panel.
 18. Checkpoint dots are shown for all routes; the routes that are not selected, and their dots, are faded. The recommended route is selected to start with.
-19. Each route card shows the numbers behind the ranking: "Severe X mi · High Y mi · Average risk Z", with "No Travel N mi" in front when there are any.
-20. The slider counts hours from the departure hour, not from now, because the trip is what the driver cares about. A truck marker on each route moves with it and disappears once that route has arrived.
-21. The weather picture shows the combined risk level for the loaded truck (the load rules apply to it too), not raw wind or rain.
-22. Three routes needing more than 350 checkpoints in total are refused at that spacing with a plain message, because the free weather service counts every position (see Limits).
-23. The server keeps each plan in memory for one hour. If a plan has expired, the browser quietly asks for it again once.
-24. Address suggestions are limited to the US, start after 3 letters and 300 ms without typing, and are not kept on the server, because TomTom's terms do not allow storing its answers there. The browser keeps them for the session.
-25. The credit line in the panel uses TomTom's own copyright caption, from TomTom's copyright service, asked for once per server start.
-26. Services: TomTom for routes and address suggestions, Open-Meteo for weather, OpenFreeMap for the map background. Hosting: Google Cloud Run, one always-on instance with its own outgoing address, one container for both halves.
+19. The reason and the checkpoint box show the exact forecast number that was scored, never a rounded one, so the text always agrees with the level.
+20. Each route card shows the numbers behind the ranking: "Severe X mi · High Y mi · Average risk Z", with "No Travel N mi" in front when there are any.
+21. The slider counts hours from the departure hour, not from now, because the trip is what the driver cares about. A truck marker on each route moves with it and disappears once that route has arrived.
+22. The weather picture shows the combined risk level for the loaded truck (the load rules apply to it too), not raw wind or rain.
+23. Three routes needing more than 350 checkpoints in total are refused at that spacing with a plain message, because the free weather service counts every position (see Limits).
+24. The server keeps each plan in memory for one hour. If a plan has expired, the browser quietly asks for it again once.
+25. Address suggestions are limited to the US, start after 3 letters and 300 ms without typing, and are not kept on the server, because TomTom's terms do not allow storing its answers there. The browser keeps them in memory until the page is reloaded.
+26. The credit line in the panel uses TomTom's own copyright caption, from TomTom's copyright service, asked for once per server start.
+27. Services: TomTom for routes and address suggestions, Open-Meteo for weather, OpenFreeMap for the map background. Hosting: Google Cloud Run, one always-on instance with its own outgoing address, one container for both halves.
 
 ## Limits
 
-- **Arrival times ignore rest breaks.** A real driver must stop under hours-of-service rules, so on trips over a day the later checkpoints are reached later than shown, and their weather may differ.
+- **Arrival times ignore rest breaks.** A real driver must stop under hours-of-service rules, so on any trip longer than about 8 hours of driving the later checkpoints are reached later than shown, and their weather may differ.
 - **The free weather allowance.** Open-Meteo's free plan allows 600 positions a minute and 10,000 a day, and counts every position in a request as one call. So one trip may use at most 350 checkpoints across its three routes and at most 200 weather squares; even the largest trip then fits inside one minute. Both caps are settings in `backend/config/settings.py` (`MAX_CHECKPOINTS`, `MAX_GRID_CELLS`). A position already looked up for the same time window is kept for an hour and never asked for twice, and a checkpoint shared by two routes is asked for once. Two large new trips in the same minute can still use up the allowance; the app then shows "The weather service is busy. Try again in a minute." Open-Meteo's paid plan would lift both limits.
 - **The 10-mile spacing.** 10 miles works when the three routes together need no more than 350 checkpoints, roughly three routes of about 1,100 miles each. Otherwise the 10-mile choice is greyed out with a short note. 50 miles works on any US trip. 25 miles works on nearly all; the longest coast-to-coast trips (Los Angeles to New York measured about 2,800 to 3,000 miles per route) can pass the limit, and then the app starts at 50 miles.
 - **Weather square size.** Squares start about 10 miles wide and grow by a quarter at a time until there are at most 200. On Denver to Chicago, where the three routes spread from Kansas to Minnesota, they came out about 38 miles wide. Each square shows the weather at its centre. (Checkpoints are not affected: they use their own position.)
@@ -272,7 +273,7 @@ The backend tests cover:
 - Checkpoints: placement at the start, every interval and the end; a route shorter than one interval; an exact multiple; arrival times across a clock change.
 - Weather: one request for all positions, rain plus showers, the nearest hour, a missing value being an error and never Low, nothing fetched twice, and a busy service.
 - TomTom: reading routes and running totals, the detour fallback, dropping detours that repeat a route, no route found, suggestions, and the copyright caption.
-- Plans: the departure window, the weight cap, the checkpoint limit, unknown or expired plans.
+- Plans: the departure window, the weight cap, the checkpoint limit, unknown (or expired) plans.
 - The weather grid and pictures: only squares near the routes are kept, squares grow to fit the cap, and the load rules reach the picture.
 - Every endpoint end to end, including each error and its status.
 
