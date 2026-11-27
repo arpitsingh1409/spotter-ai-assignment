@@ -1,24 +1,32 @@
-import type { FeatureCollection } from 'geojson'
-import { LngLatBounds, type GeoJSONSource, type Map } from 'maplibre-gl'
+import type { Feature, FeatureCollection } from 'geojson'
+import { LngLatBounds, type GeoJSONSource, type Map, type Subscription } from 'maplibre-gl'
 import type { Plan, Risk } from '../api/types'
-import { ROUTE_CASING, ROUTE_GREY } from '../lib/colors'
+import { LEVEL_COLOR, ROUTE_CASING, ROUTE_GREY } from '../lib/colors'
+import { sliceLine } from '../lib/slice'
 
 const SOURCE = 'routes'
 
-/** Draws the plan's routes. Safe to call on every render: the source and layers are made once. */
-export function showRoutes(map: Map, plan: Plan | undefined, _risk: Risk | undefined, selectedId: string | null): void {
-  const data: FeatureCollection = {
-    type: 'FeatureCollection',
-    features: (plan?.routes ?? []).map((r) => ({
-      type: 'Feature',
-      properties: {
-        id: r.id,
-        selected: r.id === selectedId,
-        dimmed: selectedId !== null && r.id !== selectedId,
-      },
-      geometry: { type: 'LineString', coordinates: r.geometry },
-    })),
-  }
+/**
+ * Draws the plan's routes, each cut into the server's stretches and coloured by their level (grey until the risk
+ * is known). Safe to call on every render: the source and layers are made once.
+ */
+export function showRoutes(map: Map, plan: Plan | undefined, risk: Risk | undefined, selectedId: string | null): void {
+  const features: Feature[] = (plan?.routes ?? []).flatMap((r) => {
+    const properties = { id: r.id, selected: r.id === selectedId, dimmed: selectedId !== null && r.id !== selectedId }
+    const stretches = risk?.routes.find((x) => x.id === r.id)?.stretches
+    const pieces = stretches
+      ? stretches.map((s) => ({
+          color: LEVEL_COLOR[s.level],
+          coordinates: sliceLine(r.geometry, r.geometry_miles, s.from_mile, s.to_mile),
+        }))
+      : [{ color: ROUTE_GREY, coordinates: r.geometry }]
+    return pieces.map(({ color, coordinates }) => ({
+      type: 'Feature' as const,
+      properties: { ...properties, color },
+      geometry: { type: 'LineString' as const, coordinates },
+    }))
+  })
+  const data: FeatureCollection = { type: 'FeatureCollection', features }
 
   const source = map.getSource<GeoJSONSource>(SOURCE)
   if (source) {
@@ -43,10 +51,20 @@ export function showRoutes(map: Map, plan: Plan | undefined, _risk: Risk | undef
     source: SOURCE,
     layout: { 'line-join': 'round', 'line-cap': 'round', 'line-sort-key': ['case', ['get', 'selected'], 1, 0] },
     paint: {
-      'line-color': ROUTE_GREY,
+      'line-color': ['get', 'color'],
       'line-width': ['case', ['get', 'selected'], 6, 4],
       'line-opacity': ['case', ['get', 'dimmed'], 0.4, 1],
     },
+  })
+  map.on('mouseenter', 'routes-line', () => (map.getCanvas().style.cursor = 'pointer'))
+  map.on('mouseleave', 'routes-line', () => (map.getCanvas().style.cursor = ''))
+}
+
+/** Calls `onSelect` with the route id when a line is clicked. Call after the first showRoutes. */
+export function onRouteClick(map: Map, onSelect: (id: string) => void): Subscription {
+  return map.on('click', 'routes-line', (e) => {
+    const id = e.features?.[0]?.properties.id
+    if (typeof id === 'string') onSelect(id)
   })
 }
 

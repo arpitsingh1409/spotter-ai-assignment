@@ -1,10 +1,19 @@
 import type { Map } from 'maplibre-gl'
 import { useEffect, useRef, useState } from 'react'
-import type { Plan } from '../api/types'
+import type { Plan, Risk } from '../api/types'
+import { showCheckpoints } from '../map/checkpoints'
 import { createMap } from '../map/createMap'
-import { fitToRoutes, showRoutes } from '../map/routes'
+import { showLabels } from '../map/labels'
+import { fitToRoutes, onRouteClick, showRoutes } from '../map/routes'
 
-export default function MapView({ plan, selectedId }: { plan?: Plan; selectedId: string | null }) {
+interface Props {
+  plan?: Plan
+  risk?: Risk
+  selectedId: string | null
+  onSelect(id: string): void
+}
+
+export default function MapView({ plan, risk, selectedId, onSelect }: Props) {
   const container = useRef<HTMLDivElement>(null)
   const [map, setMap] = useState<Map | null>(null)
 
@@ -18,9 +27,24 @@ export default function MapView({ plan, selectedId }: { plan?: Plan; selectedId:
     }
   }, [])
 
+  // Order matters on the first run: the lines are made before the dots so the dots sit on top.
   useEffect(() => {
-    if (map) showRoutes(map, plan, undefined, selectedId)
-  }, [map, plan, selectedId])
+    if (map) showRoutes(map, plan, risk, selectedId)
+  }, [map, plan, risk, selectedId])
+
+  useEffect(() => {
+    if (map) showCheckpoints(map, risk, selectedId, plan?.origin_time_zone ?? 'UTC')
+  }, [map, risk, selectedId, plan?.origin_time_zone])
+
+  useEffect(() => {
+    if (map) showLabels(map, plan, risk, onSelect)
+  }, [map, plan, risk, onSelect])
+
+  useEffect(() => {
+    if (!map) return
+    const click = onRouteClick(map, onSelect)
+    return () => click.unsubscribe()
+  }, [map, onSelect])
 
   useEffect(() => {
     if (map && plan) fitToRoutes(map, plan)

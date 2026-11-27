@@ -1,14 +1,68 @@
-import { useMutation } from '@tanstack/react-query'
-import { createPlan } from '../api/client'
-import type { Plan, TripInput } from '../api/types'
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { useCallback, useEffect, useState } from 'react'
+import { ApiError, createPlan, getRisk } from '../api/client'
+import type { Plan, Risk, TripInput } from '../api/types'
 
-export function useTrip(): { submit(input: TripInput): void; plan?: Plan; planLoading: boolean; error: string | null } {
+function defaultInterval(plan?: Plan): number {
+  if (!plan || plan.allowed_intervals.includes(25)) return 25
+  return Math.max(...plan.allowed_intervals)
+}
+
+export function useTrip(): {
+  submit(input: TripInput): void
+  plan?: Plan
+  planLoading: boolean
+  error: string | null
+  risk?: Risk
+  riskLoading: boolean
+  interval: number
+  setInterval(n: number): void
+  selectedId: string | null
+  select(id: string): void
+} {
   // A new mutate() detaches the observer from the previous one, so a late answer for an old submit is ignored.
-  const plan = useMutation({ mutationFn: createPlan })
+  const created = useMutation({ mutationFn: createPlan })
+  // The same trip asked for again when the server has forgotten the plan; kept apart so the routes stay on screen.
+  const renewed = useMutation({ mutationFn: createPlan })
+  const plan = renewed.data ?? created.data
+  const [chosen, setChosen] = useState<number | null>(null)
+  // A pick holds only for the risk answer it was made on; a new answer selects the recommended route.
+  const [picked, setPicked] = useState<{ on?: Risk; id: string } | null>(null)
+  const interval = plan && chosen !== null && plan.allowed_intervals.includes(chosen) ? chosen : defaultInterval(plan)
+
+  const risk = useQuery({
+    queryKey: ['risk', plan?.plan_id, interval],
+    queryFn: () => getRisk(plan!.plan_id, interval),
+    enabled: plan !== undefined,
+    // Keep the last colours on screen while another spacing loads, but never carry them over to a new plan.
+    placeholderData: (previous, query) => (query?.queryKey[1] === plan?.plan_id ? previous : undefined),
+  })
+
+  const expired = risk.error instanceof ApiError && risk.error.status === 404
+  const renewing = expired && plan === created.data // only once per search: a renewed plan that expires shows the error
+  const { isIdle: renewIdle, mutate: renew } = renewed
+  useEffect(() => {
+    if (renewing && renewIdle && created.variables) renew(created.variables)
+  }, [renewing, renewIdle, renew, created.variables])
+
+  const selectedId = picked && picked.on === risk.data ? picked.id : (risk.data?.recommended_route_id ?? null)
+  const select = useCallback((id: string) => setPicked({ on: risk.data, id }), [risk.data])
+
   return {
-    submit: plan.mutate,
-    plan: plan.data,
-    planLoading: plan.isPending,
-    error: plan.error?.message ?? null,
+    submit(input) {
+      renewed.reset()
+      setChosen(null)
+      setPicked(null)
+      created.mutate(input)
+    },
+    plan,
+    planLoading: created.isPending,
+    error: created.error?.message ?? renewed.error?.message ?? (renewing ? null : (risk.error?.message ?? null)),
+    risk: risk.data,
+    riskLoading: risk.isFetching || renewed.isPending,
+    interval,
+    setInterval: setChosen,
+    selectedId,
+    select,
   }
 }
