@@ -60,7 +60,7 @@ done
 
 # One instance only: plans live in that process's memory.
 gcloud run deploy $SERVICE --source . --region=$REGION $G \
-  --min-instances 1 --max-instances 1 --allow-unauthenticated \
+  --min-instances 1 --max-instances 1 --memory 1Gi --allow-unauthenticated \
   --network=$NET --subnet=$SUBNET --vpc-egress all-traffic \
   --set-secrets TOMTOM_API_KEY=tomtom-api-key:latest,DJANGO_SECRET_KEY=django-secret-key:latest \
   --set-env-vars DJANGO_DEBUG=0,DJANGO_ALLOWED_HOSTS=.run.app,DJANGO_NUM_PROXIES=1
