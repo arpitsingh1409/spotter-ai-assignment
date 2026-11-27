@@ -12,9 +12,18 @@
 # Rough cost: the NAT gateway plus one always-on instance, about a dollar or two a day.
 # Delete the service, NAT, router and address when you stop using it.
 #
-# BEFORE running, create the two secrets yourself (paste the value, then press Ctrl-D):
-#   gcloud secrets create tomtom-api-key --data-file=-
-#   gcloud secrets create django-secret-key --data-file=-
+# BEFORE running, read Google's current "Static outbound IP address" page for Cloud Run,
+# and create the two secrets yourself. Do not press Enter inside the quotes: a hidden
+# newline in the value would break every TomTom call.
+#   printf %s 'THE-TOMTOM-KEY' | gcloud secrets create tomtom-api-key --data-file=-
+#   printf %s 'A-LONG-RANDOM-STRING' | gcloud secrets create django-secret-key --data-file=-
+#
+# The first run asks once whether to create a build repository (Artifact Registry): answer yes.
+#
+# Check after the first run: the rate limit (60 requests a minute) must count per visitor.
+# The script tells Django to trust one proxy (DJANGO_NUM_PROXIES=1, Google's front end).
+# Confirm that by sending a request with a made-up X-Forwarded-For header 70 times; it must
+# still get rate limited. If not, the number of proxies is wrong.
 #
 # Usage: scripts/deploy.sh [PROJECT_ID]   (defaults to the project set in gcloud config)
 set -euo pipefail
@@ -54,6 +63,6 @@ gcloud run deploy $SERVICE --source . --region=$REGION $G \
   --min-instances 1 --max-instances 1 --allow-unauthenticated \
   --network=$NET --subnet=$SUBNET --vpc-egress all-traffic \
   --set-secrets TOMTOM_API_KEY=tomtom-api-key:latest,DJANGO_SECRET_KEY=django-secret-key:latest \
-  --set-env-vars DJANGO_DEBUG=0,DJANGO_ALLOWED_HOSTS=.run.app
+  --set-env-vars DJANGO_DEBUG=0,DJANGO_ALLOWED_HOSTS=.run.app,DJANGO_NUM_PROXIES=1
 
 echo "Outgoing address: $(gcloud compute addresses describe $ADDR --region=$REGION $G --format='value(address)')"

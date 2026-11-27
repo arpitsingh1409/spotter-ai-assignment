@@ -17,12 +17,17 @@ if _env.exists():
 
 def secret_key(debug, env):
     """The development key is only for local work; production must bring its own."""
-    key = env.get("DJANGO_SECRET_KEY")
+    key = env.get("DJANGO_SECRET_KEY", "").strip()
     if key:
         return key
     if debug:
         return "dev-only-insecure-key"
     raise ImproperlyConfigured("DJANGO_SECRET_KEY must be set when DJANGO_DEBUG is off.")
+
+
+def num_proxies(value):
+    """How many proxies sit in front (DRF trusts that many X-Forwarded-For entries); unset means None."""
+    return int(value) if value and value.strip() else None
 
 
 DEBUG = os.environ.get("DJANGO_DEBUG", "1") == "1"
@@ -56,6 +61,7 @@ REST_FRAMEWORK = {
     "EXCEPTION_HANDLER": "trips.exceptions.handler",
     "DEFAULT_THROTTLE_CLASSES": ["rest_framework.throttling.AnonRateThrottle"],
     "DEFAULT_THROTTLE_RATES": {"anon": "60/min"},
+    "NUM_PROXIES": num_proxies(os.environ.get("DJANGO_NUM_PROXIES")),
 }
 
 CACHES = {
@@ -65,7 +71,7 @@ CACHES = {
     }
 }
 
-TOMTOM_API_KEY = os.environ.get("TOMTOM_API_KEY", "")
+TOMTOM_API_KEY = os.environ.get("TOMTOM_API_KEY", "").strip()
 
 MAX_CHECKPOINTS = 350
 MAX_GRID_CELLS = 200

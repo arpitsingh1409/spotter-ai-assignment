@@ -31,3 +31,8 @@ def test_production_refuses_to_start_without_a_secret_key():
         secret_key(False, {})
     assert secret_key(False, {"DJANGO_SECRET_KEY": "k"}) == "k"
     assert secret_key(True, {}) == "dev-only-insecure-key"
+
+def test_num_proxies_reads_the_environment():
+    from config.settings import num_proxies
+    assert num_proxies(None) is None and num_proxies("") is None
+    assert num_proxies("1") == 1 and num_proxies("0") == 0

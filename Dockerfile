@@ -12,7 +12,8 @@ COPY backend/requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 COPY backend/ ./
 COPY --from=frontend /web/dist ./static_build
+RUN python -m whitenoise.compress static_build
 RUN useradd --system --no-create-home app
 USER app
 # One worker: plans live in this process's memory.
-CMD exec gunicorn config.wsgi --workers 1 --threads 8 --timeout 60 --bind :$PORT
+CMD exec gunicorn config.wsgi --workers 1 --threads 8 --timeout 60 --bind :${PORT:-8080}

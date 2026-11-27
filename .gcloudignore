@@ -1,0 +1,13 @@
+.git
+.gitignore
+.env
+backend/.env
+**/.env
+node_modules
+.venv
+**/__pycache__
+.superpowers
+.claude
+docs
+frontend/dist
+backend/static_build
