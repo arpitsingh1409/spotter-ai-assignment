@@ -1,19 +1,23 @@
 import type { Map } from 'maplibre-gl'
 import { useEffect, useRef, useState } from 'react'
-import type { Plan, Risk } from '../api/types'
+import type { Heatmap, Plan, Risk } from '../api/types'
 import { showCheckpoints } from '../map/checkpoints'
 import { createMap } from '../map/createMap'
+import { showHeatmap } from '../map/heatmap'
 import { showLabels } from '../map/labels'
 import { fitToRoutes, onRouteClick, showRoutes } from '../map/routes'
+import { showTrucks } from '../map/trucks'
 
 interface Props {
   plan?: Plan
   risk?: Risk
+  heatmap?: Heatmap
+  hour: number
   selectedId: string | null
   onSelect(id: string): void
 }
 
-export default function MapView({ plan, risk, selectedId, onSelect }: Props) {
+export default function MapView({ plan, risk, heatmap, hour, selectedId, onSelect }: Props) {
   const container = useRef<HTMLDivElement>(null)
   const [map, setMap] = useState<Map | null>(null)
 
@@ -35,6 +39,16 @@ export default function MapView({ plan, risk, selectedId, onSelect }: Props) {
   useEffect(() => {
     if (map) showCheckpoints(map, risk, selectedId, plan?.origin_time_zone ?? 'UTC')
   }, [map, risk, selectedId, plan?.origin_time_zone])
+
+  // The picture tucks itself under the route lines; the trucks sit on top of the dots.
+  useEffect(() => {
+    if (map) showHeatmap(map, heatmap, hour)
+  }, [map, heatmap, hour])
+
+  const timeMs = heatmap ? Date.parse(heatmap.hours[hour]) : null
+  useEffect(() => {
+    if (map) showTrucks(map, plan, risk, timeMs)
+  }, [map, plan, risk, timeMs])
 
   useEffect(() => {
     if (map) showLabels(map, plan, risk, selectedId, onSelect)

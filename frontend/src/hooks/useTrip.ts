@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useCallback, useEffect, useState } from 'react'
-import { ApiError, createPlan, getRisk } from '../api/client'
-import type { Plan, Risk, TripInput } from '../api/types'
+import { ApiError, createPlan, getHeatmap, getRisk } from '../api/client'
+import type { Heatmap, Plan, Risk, TripInput } from '../api/types'
 
 function defaultInterval(plan?: Plan): number {
   if (!plan || plan.allowed_intervals.includes(25)) return 25
@@ -15,6 +15,8 @@ export function useTrip(): {
   error: string | null
   risk?: Risk
   riskLoading: boolean
+  heatmap?: Heatmap
+  heatmapLoading: boolean
   interval: number
   setInterval(n: number): void
   selectedId: string | null
@@ -38,7 +40,15 @@ export function useTrip(): {
     placeholderData: (previous, query) => (query?.queryKey[1] === plan?.plan_id ? previous : undefined),
   })
 
-  const expired = risk.error instanceof ApiError && risk.error.status === 404
+  // Asked for at the same time as the risk; it does not depend on the spacing.
+  const heatmap = useQuery({
+    queryKey: ['heatmap', plan?.plan_id],
+    queryFn: () => getHeatmap(plan!.plan_id),
+    enabled: plan !== undefined,
+  })
+
+  const isGone = (e: Error | null) => e instanceof ApiError && e.status === 404
+  const expired = isGone(risk.error) || isGone(heatmap.error)
   const renewing = expired && plan === created.data // only once per search: a renewed plan that expires shows the error
   const { isIdle: renewIdle, mutate: renew } = renewed
   useEffect(() => {
@@ -64,9 +74,11 @@ export function useTrip(): {
     },
     plan,
     planLoading: created.isPending,
-    error: created.error?.message ?? renewed.error?.message ?? (renewing ? null : (risk.error?.message ?? null)),
+    error: created.error?.message ?? renewed.error?.message ?? (renewing ? null : (risk.error?.message ?? heatmap.error?.message ?? null)),
     risk: risk.data,
     riskLoading: risk.isFetching || renewed.isPending,
+    heatmap: heatmap.data,
+    heatmapLoading: heatmap.isFetching || renewed.isPending,
     interval,
     setInterval: setChosen,
     selectedId,

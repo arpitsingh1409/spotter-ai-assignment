@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import Banner from './components/Banner'
+import ForecastSlider from './components/ForecastSlider'
 import IntervalPicker from './components/IntervalPicker'
 import Legend from './components/Legend'
 import MapView from './components/MapView'
@@ -8,14 +10,23 @@ import { useTrip } from './hooks/useTrip'
 import { LEVEL_COLOR } from './lib/colors'
 
 export default function App() {
-  const { submit, plan, planLoading, error, risk, riskLoading, interval, setInterval, selectedId, select } = useTrip()
+  const trip = useTrip()
+  const { submit, plan, planLoading, error, risk, riskLoading, heatmap, heatmapLoading } = trip
+  const { interval, setInterval, selectedId, select } = trip
   const shown = planLoading ? undefined : plan
+  const [hour, setHour] = useState(0) // hours after the departure hour
 
   return (
     <div className="flex h-full flex-col md:flex-row">
       <aside className="z-10 flex shrink-0 flex-col gap-5 overflow-y-auto border-line bg-paper p-5 md:w-[380px] md:border-r">
         <h1 className="text-[17px] font-bold tracking-tight">Weather-aware truck routing</h1>
-        <TripForm loading={planLoading} onSubmit={submit} />
+        <TripForm
+          loading={planLoading}
+          onSubmit={(input) => {
+            setHour(0)
+            submit(input)
+          }}
+        />
         <div aria-live="polite" className="space-y-3">
           {error && !planLoading && <Banner message={error} />}
           {planLoading && <p className="text-[14px] text-muted">Finding three truck routes. This takes a few seconds.</p>}
@@ -36,13 +47,31 @@ export default function App() {
           )}
         </div>
       </aside>
-      <main className="relative min-h-[60vh] flex-1 md:min-h-0">
-        <MapView plan={shown} risk={shown && risk} selectedId={selectedId} onSelect={select} />
-        <div className="pointer-events-none absolute right-3 bottom-8 max-w-[calc(100%-1.5rem)]">
-          <div className="pointer-events-auto">
-            <Legend />
+      <main className="flex min-h-[60vh] flex-1 flex-col md:min-h-0">
+        <div className="relative min-h-0 flex-1">
+          <MapView
+            plan={shown}
+            risk={shown && risk}
+            heatmap={shown && heatmap}
+            hour={hour}
+            selectedId={selectedId}
+            onSelect={select}
+          />
+          <div className="pointer-events-none absolute right-3 bottom-8 max-w-[calc(100%-1.5rem)]">
+            <div className="pointer-events-auto">
+              <Legend />
+            </div>
           </div>
         </div>
+        {shown && (
+          <ForecastSlider
+            heatmap={heatmap}
+            loading={heatmapLoading}
+            timeZone={shown.origin_time_zone}
+            hour={hour}
+            onChange={setHour}
+          />
+        )}
       </main>
     </div>
   )
