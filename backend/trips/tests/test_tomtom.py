@@ -3,12 +3,18 @@ from unittest.mock import patch
 
 import pytest
 
-from trips.exceptions import BadRequest
+from trips.exceptions import BadRequest, UpstreamError
 from trips.services import outside
 from trips.services.tomtom import (
-    detour_points, fetch_routes, overlap_fraction, parse_route, suggest_places,
+    copyright_caption, detour_points, fetch_routes, overlap_fraction, parse_route, suggest_places,
 )
+from trips.services import tomtom
 from trips.services.types import Route
+
+
+@pytest.fixture(autouse=True)
+def _forget_caption():
+    tomtom._caption = None
 
 RAW = {"summary": {"lengthInMeters": 333585, "travelTimeInSeconds": 14400},
        "legs": [{"points": [{"latitude": 0, "longitude": 0}, {"latitude": 0, "longitude": 1},
@@ -120,3 +126,26 @@ def test_suggestions():
     assert get.call_count == 2   # TomTom's terms forbid keeping answers on the server
     params = get.call_args.args[1]
     assert params["countrySet"] == "US" and params["typeahead"] == "true" and params["limit"] == 5
+
+
+CAPTION = {"copyrightsCaption": "Copyright 2026 TomTom International BV"}
+
+
+def test_caption_is_returned_and_asked_for_only_once():
+    with patch.object(outside, "get_json", return_value=CAPTION) as get:
+        assert copyright_caption() == "Copyright 2026 TomTom International BV"
+        assert copyright_caption() == "Copyright 2026 TomTom International BV"
+    assert get.call_count == 1
+
+
+def test_failed_caption_falls_back_and_is_tried_again():
+    with patch.object(outside, "get_json", side_effect=UpstreamError("down")) as get:
+        assert copyright_caption() == "© TomTom"
+    with patch.object(outside, "get_json", return_value=CAPTION) as get:
+        assert copyright_caption() == "Copyright 2026 TomTom International BV"
+    assert get.call_count == 1
+
+
+def test_caption_never_raises_on_odd_answers():
+    with patch.object(outside, "get_json", return_value={"nothing": 1}):
+        assert copyright_caption() == "© TomTom"

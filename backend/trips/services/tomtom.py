@@ -13,9 +13,12 @@ from .types import Route
 
 ROUTING_URL = "https://api.tomtom.com/routing/1/calculateRoute/{}/json"
 SEARCH_URL = "https://api.tomtom.com/search/2/search/{}.json"
+CAPTION_URL = "https://api.tomtom.com/map/2/copyrights/caption.json"
 METRES_PER_MILE = 1609.344
 NO_ROUTE_CODES = {"NO_ROUTE_FOUND", "MAP_MATCHING_FAILURE"}
 IDS = "ABC"
+FALLBACK_CAPTION = "© TomTom"
+_caption = None  # remembered after the first success, once per server process
 
 
 def _get(url, params):
@@ -124,3 +127,14 @@ def suggest_places(query: str) -> list[dict]:
     return [{"label": r["address"]["freeformAddress"],
              "lat": r["position"]["lat"], "lon": r["position"]["lon"]}
             for r in body.get("results", [])[:5]]
+
+
+def copyright_caption() -> str:
+    """TomTom's own copyright line, asked for once; never raises."""
+    global _caption
+    if _caption is None:
+        try:
+            _caption = str(_get(CAPTION_URL, {})["copyrightsCaption"]).strip() or None
+        except Exception:  # any failure: show the fallback now and try again next time
+            return FALLBACK_CAPTION
+    return _caption

@@ -4,7 +4,7 @@ export interface TripInput { origin: Place; destination: Place; depart_at: strin
 export interface PlanRoute { id: string; distance_miles: number; duration_seconds: number; arrive_at: string
   geometry: [number, number][]; geometry_miles: number[] }
 export interface Plan { plan_id: string; depart_at: string; origin_time_zone: string
-  allowed_intervals: number[]; note: string | null; routes: PlanRoute[] }
+  allowed_intervals: number[]; note: string | null; routes: PlanRoute[]; tomtom_credit: string }
 export interface CheckpointRisk { mile: number; lat: number; lon: number; eta: string; wind_mph: number
   gust_mph: number; rain_in_hr: number; snow_in_hr: number; level: Level; reason: string }
 export interface Stretch { from_mile: number; to_mile: number; level: Level }

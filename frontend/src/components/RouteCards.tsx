@@ -24,6 +24,22 @@ function RiskBar({ route }: { route: RouteRisk }) {
   )
 }
 
+/** Three grey cards the size of real ones, shown while the plan loads. */
+export function RouteCardsPlaceholder() {
+  return (
+    <ul aria-hidden="true" className="space-y-2">
+      {[0, 1, 2].map((i) => (
+        <li key={i} className="rounded-md border border-line bg-card px-4 py-3 motion-safe:animate-pulse">
+          <div className="h-[22px] w-1/3 rounded bg-line" />
+          <div className="mt-1 h-[30px] w-1/2 rounded bg-line" />
+          <div className="mt-1 h-[19px] w-2/3 rounded bg-line" />
+          <div className="mt-2 h-2 rounded-full bg-line" />
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 export default function RouteCards({ plan, risk, selectedId, onSelect }: Props) {
   const riskOf = (id: string) => risk?.routes.find((x) => x.id === id)
   const routes = risk ? [...plan.routes].sort((a, b) => (riskOf(a.id)?.rank ?? 0) - (riskOf(b.id)?.rank ?? 0)) : plan.routes
@@ -62,7 +78,7 @@ export default function RouteCards({ plan, risk, selectedId, onSelect }: Props) 
                 <div className="mt-0.5 text-[13px] text-muted">
                   Arrives {formatInZone(r.arrive_at, plan.origin_time_zone)}
                 </div>
-                {routeRisk && <RiskBar route={routeRisk} />}
+                {routeRisk ? <RiskBar route={routeRisk} /> : <div className="mt-2 h-2 rounded-full bg-line" />}
                 {recommended && <p className="mt-2 text-[13px] text-ink">{risk?.why}</p>}
               </button>
             </li>

@@ -4,7 +4,7 @@ import ForecastSlider from './components/ForecastSlider'
 import IntervalPicker from './components/IntervalPicker'
 import Legend from './components/Legend'
 import MapView from './components/MapView'
-import RouteCards from './components/RouteCards'
+import RouteCards, { RouteCardsPlaceholder } from './components/RouteCards'
 import TripForm from './components/TripForm'
 import { useTrip } from './hooks/useTrip'
 import { LEVEL_COLOR } from './lib/colors'
@@ -30,6 +30,7 @@ export default function App() {
         <div aria-live="polite" className="space-y-3">
           {error && !planLoading && <Banner message={error} />}
           {planLoading && <p className="text-[14px] text-muted">Finding three truck routes. This takes a few seconds.</p>}
+          {planLoading && <RouteCardsPlaceholder />}
           {shown && (
             <>
               <IntervalPicker value={interval} allowed={shown.allowed_intervals} onChange={setInterval} />
@@ -46,6 +47,13 @@ export default function App() {
             </p>
           )}
         </div>
+        <p className="text-[13px] text-muted">
+          Routes by TomTom. Weather data by{' '}
+          <a href="https://open-meteo.com/" target="_blank" rel="noreferrer" className="underline">
+            Open-Meteo.com
+          </a>
+          . {plan?.tomtom_credit ?? '© TomTom'}
+        </p>
       </aside>
       <main className="flex min-h-[60vh] flex-1 flex-col md:min-h-0">
         <div className="relative min-h-0 flex-1">

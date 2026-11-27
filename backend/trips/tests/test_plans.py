@@ -29,6 +29,7 @@ def three_routes():
 def outside_world():
     """TomTom, the time-zone lookup and the clock, all faked."""
     with patch.object(tomtom, "fetch_routes", return_value=three_routes()) as fetch, \
+         patch.object(tomtom, "copyright_caption", return_value="Caption"), \
          patch.object(weather, "lookup_time_zone", return_value="America/Denver"), \
          patch.object(plans, "now", return_value=NOW):
         yield fetch

@@ -88,4 +88,5 @@ def describe(plan: Plan) -> dict:
                        "geometry": geometry, "geometry_miles": geometry_miles})
     return {"plan_id": plan.id, "depart_at": plan.depart_at.isoformat(timespec="seconds"),
             "origin_time_zone": plan.time_zone, "allowed_intervals": allowed_intervals(plan),
-            "note": _note(len(plan.routes)), "routes": routes}
+            "note": _note(len(plan.routes)), "routes": routes,
+            "tomtom_credit": tomtom.copyright_caption()}

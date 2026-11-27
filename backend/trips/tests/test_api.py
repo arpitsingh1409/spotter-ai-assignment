@@ -57,10 +57,12 @@ def create(client):
 
 def test_post_plan(client, fetch):
     data = create(client)
-    assert set(data) == {"plan_id", "depart_at", "origin_time_zone", "allowed_intervals", "note", "routes"}
+    assert set(data) == {"plan_id", "depart_at", "origin_time_zone", "allowed_intervals", "note", "routes",
+                         "tomtom_credit"}
     assert data["depart_at"] == "2026-11-28T08:00:00-07:00"
     assert data["origin_time_zone"] == "America/Denver"
     assert data["allowed_intervals"] == [10, 25, 50]
+    assert data["tomtom_credit"] == "Caption"
     assert data["note"] is None
     assert [r["id"] for r in data["routes"]] == ["A", "B", "C"]
     for route in data["routes"]:
