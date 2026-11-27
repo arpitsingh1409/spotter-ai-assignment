@@ -156,7 +156,7 @@ If a plan has expired or is unknown, the server answers 404 and the browser quie
 ### 7.1 `GET /api/places?q=denv`
 Returns up to 5 suggestions: `[{ "label": "Denver, CO", "lat": 39.74, "lon": -104.99 }]`. The browser waits 300 ms after the last keystroke and needs at least 3 characters.
 
-TomTom has separate free allowances for address lookups: 20,000 a month for geocoding, 10,000 for suggestions, 2,500 for its older search. The builder uses the one with the largest allowance that supports search-as-you-type, limits it to the US, and keeps answers for a day.
+TomTom has separate free allowances for address lookups: 20,000 a month for geocoding, 10,000 for suggestions, 2,500 for its older search. The builder uses the one with the largest allowance that supports search-as-you-type and limits it to the US. Suggestions are not kept on the server, because TomTom's terms (clause 11.4) do not allow storing its answers there. The probe showed only TomTom's Fuzzy Search gives usable type-ahead ("denv" gives Denver), so that is the one used.
 
 ### 7.2 `POST /api/plans` (get the routes)
 Request:
@@ -392,7 +392,7 @@ docs/        the design, the build plan and notes; included in the repo (Arpit's
 |---|---|
 | The free weather allowance (600 positions a minute, 10,000 a day) runs out during review. Two large new plans in the same minute, or about 30 new plans in a day, would hit it. | Caps on checkpoints and squares, nothing fetched twice, own outgoing address. A used-up allowance shows a clear "try again in a minute" message. Real usage is measured during testing. If headroom looks thin, Open-Meteo's paid plan (about $29 for a month) lifts the limits: both caps are settings, 10-mile spacing then works on any trip and the squares get finer. That purchase is Arpit's decision and is not needed to ship. |
 | TomTom returns fewer than 3 routes. | Detour fallback in 8.1, and an honest message if still short. |
-| TomTom's free terms on showing its routes on a non-TomTom map, and on keeping answers, could not be read (the page would not load for the research agent). | Read before building. If they require a TomTom map, switch the map background to TomTom's own (same key, same drawing tool). Only if the terms rule out a public demo altogether: HERE, which needs Arpit's OK because it asks for a card. Only `services/tomtom.py` would change. |
+| TomTom's terms, read on 2026-11-27 (details in `docs/superpowers/notes/tomtom-probe.md`): the free licence is for internal evaluation and testing, and storing its answers on a server is restricted. No clause requires a TomTom map. | Local building and testing is inside the licence. Before hosting, Arpit decides two things: whether a public demo link is acceptable, and whether the one-hour in-memory plan stays or the browser holds the routes instead. If TomTom is ruled out, the runner-up is HERE (needs a card); only `services/tomtom.py` would change. |
 | Arrival times ignore rest breaks, so late checkpoints on multi-day trips are optimistic. | Stated in the UI and README as an assumption. |
 | The weather picture could sit slightly off the map if the map does not stretch it the way the grid assumes. | Check early with a test picture against known points. |
 | The server restarts and forgets its plans. | The browser re-creates the plan on a 404. The README notes that more than one server would need a shared store. |
