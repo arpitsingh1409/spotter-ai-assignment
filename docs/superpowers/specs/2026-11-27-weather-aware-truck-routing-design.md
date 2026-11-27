@@ -188,6 +188,7 @@ Response: up to 3 routes, no weather yet.
 - `geometry_miles` gives the miles driven at each point of the line, so the browser can cut the line at any mile without knowing any rule.
 - `allowed_intervals` lists which of 10, 25 and 50 fit the checkpoint limit for this trip. The server decides; the browser only greys out the rest.
 - `note` is a sentence to show when fewer than 3 routes were found, otherwise null.
+- The answer also carries `tomtom_credit`, TomTom's own copyright line (from its Copyright API, asked for once per server start). The panel shows it in the credits: "Routes by TomTom. Weather data by Open-Meteo.com." followed by that line.
 
 ### 7.3 `GET /api/plans/{plan_id}/risk?interval_miles=25`
 For each route: every checkpoint with its weather and risk, the route summary, and the recommendation.
