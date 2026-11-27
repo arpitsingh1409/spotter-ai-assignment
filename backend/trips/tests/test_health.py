@@ -22,3 +22,12 @@ def test_too_many_requests_is_a_plain_sentence():
 
 def test_settings_carry_the_spec_values(settings):
     assert (settings.MAX_CHECKPOINTS, settings.MAX_GRID_CELLS, settings.PLAN_TTL_SECONDS) == (350, 200, 3600)
+
+def test_production_refuses_to_start_without_a_secret_key():
+    import pytest
+    from django.core.exceptions import ImproperlyConfigured
+    from config.settings import secret_key
+    with pytest.raises(ImproperlyConfigured, match="DJANGO_SECRET_KEY"):
+        secret_key(False, {})
+    assert secret_key(False, {"DJANGO_SECRET_KEY": "k"}) == "k"
+    assert secret_key(True, {}) == "dev-only-insecure-key"

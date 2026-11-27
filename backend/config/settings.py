@@ -1,6 +1,8 @@
 import os
 from pathlib import Path
 
+from django.core.exceptions import ImproperlyConfigured
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 # Load backend/.env (plain KEY=VALUE lines) without overriding the real environment.
@@ -12,17 +14,37 @@ if _env.exists():
             key, value = line.split("=", 1)
             os.environ.setdefault(key.strip(), value.strip().strip("'\""))
 
-SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "dev-only-insecure-key")
+
+def secret_key(debug, env):
+    """The development key is only for local work; production must bring its own."""
+    key = env.get("DJANGO_SECRET_KEY")
+    if key:
+        return key
+    if debug:
+        return "dev-only-insecure-key"
+    raise ImproperlyConfigured("DJANGO_SECRET_KEY must be set when DJANGO_DEBUG is off.")
+
+
 DEBUG = os.environ.get("DJANGO_DEBUG", "1") == "1"
-ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,testserver").split(",")
+SECRET_KEY = secret_key(DEBUG, os.environ)
+ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
 
 INSTALLED_APPS = ["django.contrib.staticfiles", "rest_framework", "trips"]
+MIDDLEWARE = [
+    "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
+    "django.middleware.gzip.GZipMiddleware",
+]
 ROOT_URLCONF = "config.urls"
 WSGI_APPLICATION = "config.wsgi.application"
 DATABASES = {}
 USE_TZ = True
 TIME_ZONE = "UTC"
 STATIC_URL = "static/"
+# The built React app; absent in local development (Vite serves it), and WhiteNoise warns about a missing root.
+if (BASE_DIR / "static_build").is_dir():
+    WHITENOISE_ROOT = BASE_DIR / "static_build"
+    WHITENOISE_INDEX_FILE = True
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 REST_FRAMEWORK = {
