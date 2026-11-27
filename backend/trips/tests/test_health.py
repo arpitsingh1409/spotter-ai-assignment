@@ -1,0 +1,24 @@
+from rest_framework.exceptions import ValidationError
+from trips.exceptions import handler, UpstreamError, QuotaExceeded, PlanNotFound, BadRequest
+
+def test_health(client):
+    r = client.get("/api/health")
+    assert r.status_code == 200 and r.json() == {"status": "ok"}
+
+def test_each_error_has_its_status_and_one_sentence():
+    for exc, status in [(BadRequest("a"), 400), (PlanNotFound("b"), 404),
+                        (UpstreamError("c"), 502), (QuotaExceeded("d"), 503)]:
+        r = handler(exc, {})
+        assert r.status_code == status and r.data == {"error": str(exc.detail)}
+
+def test_input_errors_become_one_sentence():
+    r = handler(ValidationError({"load_lb": ["Load must be between 0 and 80,000 lb."]}), {})
+    assert r.status_code == 400 and r.data == {"error": "Load must be between 0 and 80,000 lb."}
+
+def test_too_many_requests_is_a_plain_sentence():
+    from rest_framework.exceptions import Throttled
+    r = handler(Throttled(wait=12), {})
+    assert r.status_code == 429 and r.data == {"error": "Too many requests. Please wait a moment and try again."}
+
+def test_settings_carry_the_spec_values(settings):
+    assert (settings.MAX_CHECKPOINTS, settings.MAX_GRID_CELLS, settings.PLAN_TTL_SECONDS) == (350, 200, 3600)
