@@ -27,3 +27,12 @@ def test_count_matches_placement_rule(miles, interval, n):
 
 def test_haversine_one_degree_of_longitude_at_equator():
     assert haversine_miles((0, 0), (0, 1)) == pytest.approx(69.09, abs=0.05)   # Earth radius 3958.8 miles
+
+def test_eta_is_real_elapsed_time_across_a_clock_change():
+    from zoneinfo import ZoneInfo
+    depart = datetime(2027, 3, 13, 20, 0, tzinfo=ZoneInfo("America/Denver"))  # clocks go forward at 2:00
+    r = Route("A", [(0, 0), (0, 1)], [0, 60], [0, 36000])
+    last = place_checkpoints(r, 50, depart)[-1]
+    utc = lambda t: t.astimezone(timezone.utc)
+    assert (utc(last.eta) - utc(depart)).total_seconds() == 36000
+    assert last.eta.isoformat() == "2027-03-14T07:00:00-06:00"

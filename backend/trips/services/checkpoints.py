@@ -1,7 +1,14 @@
 from bisect import bisect_left
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 from .types import Checkpoint, Route
+
+
+def after(start: datetime, seconds: float) -> datetime:
+    """`seconds` of real elapsed time after an aware `start`, in start's zone (safe across clock changes)."""
+    if start.tzinfo is None:
+        return start + timedelta(seconds=seconds)  # naive (tomtom's overlap samples): no zone to cross
+    return (start.astimezone(timezone.utc) + timedelta(seconds=seconds)).astimezone(start.tzinfo)
 
 
 def _miles(distance_miles: float, interval_miles: int) -> list[float]:
@@ -30,5 +37,5 @@ def place_checkpoints(route: Route, interval_miles: int, depart_at: datetime) ->
     result = []
     for mile in _miles(route.distance_miles, interval_miles):
         lat, lon, seconds = _at(route, mile)
-        result.append(Checkpoint(mile, lat, lon, depart_at + timedelta(seconds=seconds)))
+        result.append(Checkpoint(mile, lat, lon, after(depart_at, seconds)))
     return result

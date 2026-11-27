@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, timezone
 
 from ..exceptions import BadRequest
 from . import ranking, risk, weather
-from .checkpoints import place_checkpoints
+from .checkpoints import after, place_checkpoints
 from .plans import allowed_intervals
 from .risk import Level
 from .types import Plan
@@ -30,7 +30,7 @@ def _check_interval(plan: Plan, interval_miles: int) -> None:
 
 def _readings(plan: Plan, checkpoints: list) -> list:
     """One weather lookup for every checkpoint of every route (get_series asks once per position)."""
-    last_arrival = max(plan.depart_at + timedelta(seconds=r.duration_seconds) for r in plan.routes)
+    last_arrival = max(after(plan.depart_at, r.duration_seconds) for r in plan.routes)
     series = weather.get_series([(c.lat, c.lon) for c in checkpoints],
                                 _hour_down(plan.depart_at), _hour_up(last_arrival) + HOUR)
     return [s.at(c.eta) for s, c in zip(series, checkpoints)]

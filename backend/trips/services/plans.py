@@ -8,7 +8,7 @@ from django.core.cache import cache
 
 from ..exceptions import BadRequest, PlanNotFound
 from . import tomtom, weather
-from .checkpoints import count_checkpoints
+from .checkpoints import after, count_checkpoints
 from .geo import haversine_miles, thin
 from .types import Plan
 
@@ -27,10 +27,11 @@ def _depart_at(depart_at_local: str, time_zone: str) -> datetime:
     zone = ZoneInfo(time_zone)
     depart_at = datetime.strptime(depart_at_local, "%Y-%m-%dT%H:%M").replace(tzinfo=zone)
     here = now().astimezone(zone)
-    if depart_at < here - timedelta(hours=1):
+    # compared with the UTC now(), so a clock change can't shift the limits by an hour
+    if depart_at < now() - timedelta(hours=1):
         raise BadRequest("That departure time has already passed at the origin "
                          f"(it is {here:%b} {here.day}, {here.hour % 12 or 12}:{here:%M %p} there).")
-    if depart_at > here + timedelta(days=settings.MAX_DEPART_AHEAD_DAYS):
+    if depart_at > now() + timedelta(days=settings.MAX_DEPART_AHEAD_DAYS):
         raise BadRequest(f"Departure can be at most {settings.MAX_DEPART_AHEAD_DAYS} days ahead, "
                          "because the weather forecast ends after 16 days.")
     return depart_at
@@ -80,7 +81,7 @@ def describe(plan: Plan) -> dict:
     routes = []
     for r in plan.routes:
         geometry, geometry_miles = thin(r.points, r.cum_miles)
-        arrive_at = plan.depart_at + timedelta(seconds=r.duration_seconds)
+        arrive_at = after(plan.depart_at, r.duration_seconds)
         routes.append({"id": r.id, "distance_miles": round(r.distance_miles, 1),
                        "duration_seconds": round(r.duration_seconds),
                        "arrive_at": arrive_at.isoformat(timespec="seconds"),

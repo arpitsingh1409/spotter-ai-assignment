@@ -103,3 +103,10 @@ def test_thin_drops_close_points_keeps_the_ends_and_gives_lon_lat():
     line, kept = geo.thin(points, miles)
     assert line == [[-105.0, 40.0], [-104.99, 40.0], [-104.9, 40.0], [-104.8999, 40.0]]
     assert kept == [0.0, 0.5, 5.0, 5.01]
+
+
+def test_arrive_at_is_real_elapsed_time_across_a_clock_change(outside_world):
+    outside_world.return_value = [make_route("A", 39.0, 10.0)]
+    with patch.object(plans, "now", return_value=datetime(2027, 3, 14, 2, tzinfo=timezone.utc)):  # 7 PM in Denver
+        plan = plans.create_plan(DENVER, CHICAGO, "2027-03-13T20:00", 38000)
+    assert plans.describe(plan)["routes"][0]["arrive_at"] == "2027-03-14T07:00:00-06:00"
