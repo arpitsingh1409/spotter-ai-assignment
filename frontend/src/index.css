@@ -11,14 +11,6 @@
   --color-line: #d8dce0;
   --color-accent: #2453c7;
   --color-accent-soft: #e6ecfa;
-
-  /* Risk colours, reserved for risk. Keep in step with src/lib/colors.ts. */
-  --color-risk-low: #2f9e5f;
-  --color-risk-moderate: #d9a800;
-  --color-risk-high: #e8711c;
-  --color-risk-severe: #cf2f3a;
-  --color-risk-no-travel: #6a3aa8;
-  --color-route-grey: #7d8794;
 }
 
 html,

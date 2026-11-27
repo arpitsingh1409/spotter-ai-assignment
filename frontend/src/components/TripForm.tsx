@@ -1,13 +1,7 @@
 import { useState } from 'react'
 import type { Place, TripInput } from '../api/types'
+import { defaultDeparture } from '../lib/departure'
 import PlaceInput from './PlaceInput'
-
-function nextFullHour(): string {
-  const d = new Date()
-  d.setHours(d.getHours() + 1, 0, 0, 0)
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:00`
-}
 
 const fieldLabel = 'mb-1 block text-[13px] font-semibold text-muted'
 const field =
@@ -16,7 +10,7 @@ const field =
 export default function TripForm({ onSubmit, loading }: { onSubmit(input: TripInput): void; loading: boolean }) {
   const [origin, setOrigin] = useState<Place | null>(null)
   const [destination, setDestination] = useState<Place | null>(null)
-  const [departAt, setDepartAt] = useState(nextFullHour)
+  const [departAt, setDepartAt] = useState(() => defaultDeparture(Date.now()))
   const [load, setLoad] = useState('38,000')
   const [missing, setMissing] = useState(false)
 
@@ -24,7 +18,9 @@ export default function TripForm({ onSubmit, loading }: { onSubmit(input: TripIn
     e.preventDefault()
     if (!origin || !destination) return setMissing(true)
     setMissing(false)
-    onSubmit({ origin, destination, depart_at: departAt, load_lb: Number(load.replace(/[,\s]/g, '')) })
+    const digits = load.replace(/[,\s]/g, '')
+    // An empty box is sent as null (NaN in JSON), so the server answers with its Load sentence instead of using 0.
+    onSubmit({ origin, destination, depart_at: departAt, load_lb: digits === '' ? NaN : Number(digits) })
   }
 
   return (

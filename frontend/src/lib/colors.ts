@@ -2,7 +2,6 @@ import type { Level } from '../api/types'
 
 export const LEVELS: Level[] = ['low', 'moderate', 'high', 'severe', 'no_travel']
 
-// Keep in step with the --risk-* variables in index.css.
 export const LEVEL_COLOR: Record<Level, string> = {
   low: '#2f9e5f',
   moderate: '#d9a800',

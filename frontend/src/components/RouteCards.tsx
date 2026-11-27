@@ -1,6 +1,6 @@
 import type { Plan, Risk, RouteRisk } from '../api/types'
 import { LEVELS, LEVEL_COLOR, LEVEL_LABEL } from '../lib/colors'
-import { formatDuration, formatInZone, formatMiles } from '../lib/format'
+import { formatDuration, formatInZone, formatMiles, riskSummary } from '../lib/format'
 
 interface Props {
   plan: Plan
@@ -34,6 +34,7 @@ export function RouteCardsPlaceholder() {
           <div className="mt-1 h-[30px] w-1/2 rounded bg-line" />
           <div className="mt-1 h-[19px] w-2/3 rounded bg-line" />
           <div className="mt-2 h-2 rounded-full bg-line" />
+          <div className="mt-1 h-[19px] w-3/4 rounded bg-line" />
         </li>
       ))}
     </ul>
@@ -79,6 +80,11 @@ export default function RouteCards({ plan, risk, selectedId, onSelect }: Props) 
                   Arrives {formatInZone(r.arrive_at, plan.origin_time_zone)}
                 </div>
                 {routeRisk ? <RiskBar route={routeRisk} /> : <div className="mt-2 h-2 rounded-full bg-line" />}
+                {routeRisk ? (
+                  <div className="mt-1 text-[13px] text-muted tabular-nums">{riskSummary(routeRisk)}</div>
+                ) : (
+                  <div className="mt-1 h-[19px] w-3/4 rounded bg-line" />
+                )}
                 {recommended && <p className="mt-2 text-[13px] text-ink">{risk?.why}</p>}
               </button>
             </li>
