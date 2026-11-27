@@ -63,6 +63,8 @@ export function showRoutes(map: Map, plan: Plan | undefined, risk: Risk | undefi
 /** Calls `onSelect` with the route id when a line is clicked. Call after the first showRoutes. */
 export function onRouteClick(map: Map, onSelect: (id: string) => void): Subscription {
   return map.on('click', 'routes-line', (e) => {
+    // A click on a checkpoint dot opens its box and must not pick the line under it.
+    if (map.getLayer('checkpoints-dot') && map.queryRenderedFeatures(e.point, { layers: ['checkpoints-dot'] }).length) return
     const id = e.features?.[0]?.properties.id
     if (typeof id === 'string') onSelect(id)
   })

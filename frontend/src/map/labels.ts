@@ -8,16 +8,25 @@ import { pointAtMile } from '../lib/slice'
 let markers: Marker[] = []
 
 /** A summary label at the halfway point of each route; clicking one selects that route. */
-export function showLabels(map: Map, plan: Plan | undefined, risk: Risk | undefined, onSelect: (id: string) => void): void {
+export function showLabels(
+  map: Map,
+  plan: Plan | undefined,
+  risk: Risk | undefined,
+  selectedId: string | null,
+  onSelect: (id: string) => void,
+): void {
   for (const m of markers) m.remove()
   markers = (plan?.routes ?? []).map((r) => {
     const byLevel = risk?.routes.find((x) => x.id === r.id)?.miles_by_level
     const worst = byLevel && LEVELS.findLast((level) => byLevel[level] > 0)
 
     const el = document.createElement('button')
+    const selected = r.id === selectedId
     el.type = 'button'
-    el.className =
-      'flex items-center gap-1.5 rounded-md border border-line bg-card/95 px-2 py-1 text-[12px] leading-tight text-ink shadow-sm hover:border-muted'
+    el.setAttribute('aria-pressed', String(selected))
+    el.className = `flex items-center gap-1.5 rounded-md border bg-card/95 px-2 py-1 text-[12px] leading-tight text-ink shadow-sm ${
+      selected ? 'border-accent ring-1 ring-accent' : 'border-line hover:border-muted/60'
+    }`
     if (worst) {
       const dot = document.createElement('span')
       dot.className = 'inline-block size-2.5 shrink-0 rounded-full'

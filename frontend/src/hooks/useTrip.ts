@@ -26,8 +26,8 @@ export function useTrip(): {
   const renewed = useMutation({ mutationFn: createPlan })
   const plan = renewed.data ?? created.data
   const [chosen, setChosen] = useState<number | null>(null)
-  // A pick holds only for the risk answer it was made on; a new answer selects the recommended route.
-  const [picked, setPicked] = useState<{ on?: Risk; id: string } | null>(null)
+  // A pick holds for its plan across spacing changes; until there is one, the recommended route is selected.
+  const [picked, setPicked] = useState<{ planId: string; id: string } | null>(null)
   const interval = plan && chosen !== null && plan.allowed_intervals.includes(chosen) ? chosen : defaultInterval(plan)
 
   const risk = useQuery({
@@ -45,8 +45,15 @@ export function useTrip(): {
     if (renewing && renewIdle && created.variables) renew(created.variables)
   }, [renewing, renewIdle, renew, created.variables])
 
-  const selectedId = picked && picked.on === risk.data ? picked.id : (risk.data?.recommended_route_id ?? null)
-  const select = useCallback((id: string) => setPicked({ on: risk.data, id }), [risk.data])
+  const pickHolds = picked !== null && picked.planId === plan?.plan_id && plan.routes.some((r) => r.id === picked.id)
+  const selectedId = pickHolds ? picked.id : (risk.data?.recommended_route_id ?? null)
+  const planId = plan?.plan_id
+  const select = useCallback(
+    (id: string) => {
+      if (planId) setPicked({ planId, id })
+    },
+    [planId],
+  )
 
   return {
     submit(input) {

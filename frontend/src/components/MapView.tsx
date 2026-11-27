@@ -37,8 +37,8 @@ export default function MapView({ plan, risk, selectedId, onSelect }: Props) {
   }, [map, risk, selectedId, plan?.origin_time_zone])
 
   useEffect(() => {
-    if (map) showLabels(map, plan, risk, onSelect)
-  }, [map, plan, risk, onSelect])
+    if (map) showLabels(map, plan, risk, selectedId, onSelect)
+  }, [map, plan, risk, selectedId, onSelect])
 
   useEffect(() => {
     if (!map) return
