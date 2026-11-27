@@ -47,11 +47,12 @@ def average_risk(miles: dict[Level, float]) -> float:
     return sum(int(level) * m for level, m in miles.items()) / total if total else 0.0
 
 
-# (sentence start, value shown for a route), in ranking order; the first four decide the "why".
+# (label, value, display format) in ranking order; driving time is the final tie-break.
+# Miles are rounded to a tenth so float noise can't decide a ranking or show up in the sentence.
 _RULES = [
-    ("Fewest No Travel miles", lambda s: s.miles[Level.NO_TRAVEL], "{:g}"),
-    ("Fewest Severe miles", lambda s: s.miles[Level.SEVERE], "{:g}"),
-    ("Fewest High miles", lambda s: s.miles[Level.HIGH], "{:g}"),
+    ("Fewest No Travel miles", lambda s: round(s.miles[Level.NO_TRAVEL], 1), "{:g}"),
+    ("Fewest Severe miles", lambda s: round(s.miles[Level.SEVERE], 1), "{:g}"),
+    ("Fewest High miles", lambda s: round(s.miles[Level.HIGH], 1), "{:g}"),
     ("Lowest average risk", lambda s: round(s.average_risk, 2), "{:.2f}"),
 ]
 

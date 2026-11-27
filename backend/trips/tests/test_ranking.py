@@ -41,3 +41,11 @@ def test_why_sentences():
     assert explain(rank([score("A", secs=3600), score("B", secs=1800)])) == "Same weather risk as Route A, and 30 min faster."
     assert explain(rank([score("A"), score("B")])) == "Same weather risk and driving time as Route B."
     assert explain([score("A")]) == "Only one route was found."
+
+def test_miles_tie_within_a_tenth_falls_through_to_driving_time():
+    ranked = rank([score("A", sev=25.0, secs=2000), score("B", sev=25.0000001, secs=1000)])
+    assert ranked[0].route_id == "B"
+    assert explain(ranked) == "Same weather risk as Route A, and 17 min faster."
+
+def test_miles_shown_to_one_decimal():
+    assert explain(rank([score("A", sev=9.36234), score("B")])) == "Fewest Severe miles: 0 versus 9.4 on Route A."
