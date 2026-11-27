@@ -7,6 +7,7 @@ LOAD = "Load must be between 0 and 80,000 lb."
 DEPART = "Departure must be a date and time like 2026-11-28T08:00."
 SPACING = "Checkpoint spacing must be 10, 25 or 50 miles."
 LETTERS = "Type at least 3 letters."
+TOO_LONG = "Type at most 100 letters."
 PLACE = "Choose a start and an end from the suggestions."
 
 
@@ -15,7 +16,8 @@ def _all(message, *keys):
 
 
 class PlaceQuery(serializers.Serializer):
-    q = serializers.CharField(min_length=3, error_messages=_all(LETTERS, "min_length"))
+    q = serializers.CharField(min_length=3, max_length=100,
+                              error_messages={**_all(LETTERS, "min_length"), "max_length": TOO_LONG})
 
 
 class Point(serializers.Serializer):

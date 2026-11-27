@@ -29,7 +29,10 @@ def call(url, params):
     """One GET, at most ~3 per second. Returns (status, json-or-text, seconds)."""
     time.sleep(0.3)
     start = time.monotonic()
-    resp = requests.get(url, params={**params, "key": KEY}, timeout=30)
+    try:
+        resp = requests.get(url, params={**params, "key": KEY}, timeout=30)
+    except requests.RequestException as e:
+        sys.exit(f"Network error: {type(e).__name__}")  # the exception's text would include the URL with the key
     took = time.monotonic() - start
     try:
         body = resp.json()

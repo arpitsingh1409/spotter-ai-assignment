@@ -195,6 +195,11 @@ def test_places_needs_three_letters(client):
     assert r.status_code == 400 and r.json() == {"error": "Type at least 3 letters."}
 
 
+def test_places_refuses_a_very_long_query(client):
+    r = client.get("/api/places", {"q": "d" * 101})
+    assert r.status_code == 400 and r.json() == {"error": "Type at most 100 letters."}
+
+
 def test_places_returns_the_suggestions(client):
     found = [{"label": "Denver, CO", "lat": 39.74, "lon": -104.99}]
     with patch.object(tomtom, "suggest_places", return_value=found) as suggest:

@@ -6,8 +6,8 @@ from urllib.parse import quote
 from django.conf import settings
 
 from . import outside
-from ..exceptions import BadRequest, UpstreamError
-from .checkpoints import place_checkpoints
+from ..exceptions import BadRequest, QuotaExceeded, UpstreamError
+from .checkpoints import positions
 from .geo import haversine_miles
 from .types import Route
 
@@ -68,7 +68,7 @@ def parse_route(raw: dict, route_id: str) -> Route:
 
 
 def _samples(route: Route) -> list[tuple[float, float]]:
-    return [(c.lat, c.lon) for c in place_checkpoints(route, 5, datetime.min)]
+    return positions(route, 5)
 
 
 def overlap_fraction(a: Route, b: Route) -> float:
@@ -112,8 +112,8 @@ def fetch_routes(origin: tuple[float, float], destination: tuple[float, float],
         try:
             raw = _get(ROUTING_URL.format(_locations(start, via, end)),
                        _route_params(depart_at, gross_weight_kg, 0))["routes"][0]
-        except BadRequest:
-            continue  # no road through this detour; we still have the direct route
+        except (BadRequest, UpstreamError, QuotaExceeded):
+            continue  # no road through this detour, or TomTom failed on it; we still have the routes in hand
         candidate = parse_route(raw, IDS[len(routes)])
         if all(overlap_fraction(candidate, kept) < 0.9 for kept in routes):
             routes.append(candidate)
@@ -134,7 +134,7 @@ def copyright_caption() -> str:
     global _caption
     if _caption is None:
         try:
-            _caption = str(_get(CAPTION_URL, {})["copyrightsCaption"]).strip() or None
+            _caption = (_get(CAPTION_URL, {}).get("copyrightsCaption") or "").strip() or None
         except Exception:  # any failure: show the fallback now and try again next time
             return FALLBACK_CAPTION
     return _caption or FALLBACK_CAPTION  # an empty caption is remembered as nothing, so it is asked for again

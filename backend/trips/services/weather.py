@@ -41,7 +41,7 @@ class Series:
 def _series(answer: dict) -> Series:
     try:
         h = answer["hourly"]
-        rain = [None if r is None or s is None else r + s for r, s in zip(h["rain"], h["showers"])]
+        rain = [None if r is None or s is None else round(r + s, 3) for r, s in zip(h["rain"], h["showers"])]
         return Series(datetime.fromtimestamp(h["time"][0], timezone.utc),
                       h["wind_speed_10m"], h["wind_gusts_10m"], rain, h["snowfall"])
     except (KeyError, IndexError, TypeError):
@@ -80,7 +80,7 @@ def get_series(positions, start: datetime, end: datetime) -> list[Series]:
 
 
 def lookup_time_zone(lat: float, lon: float) -> str:
-    cache_key = f"timezone:{round(lat, 1)}:{round(lon, 1)}"
+    cache_key = f"timezone:{round(lat, 2)}:{round(lon, 2)}"  # about a mile, so a zone line isn't crossed
     name = cache.get(cache_key)
     if name is None:
         params = {"latitude": lat, "longitude": lon, "timezone": "auto", "current": "temperature_2m"}

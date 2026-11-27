@@ -42,6 +42,11 @@ def test_why_sentences():
     assert explain(rank([score("A"), score("B")])) == "Same weather risk and driving time as Route B."
     assert explain([score("A")]) == "Only one route was found."
 
+@pytest.mark.parametrize("minutes,text", [(30, "30 min"), (59, "59 min"), (60, "1h"), (120, "2h"), (170, "2h 50m")])
+def test_time_saved_reads_in_hours_and_minutes_from_an_hour(minutes, text):
+    ranked = rank([score("A", secs=10_000 + minutes * 60), score("B", secs=10_000)])
+    assert explain(ranked) == f"Same weather risk as Route A, and {text} faster."
+
 def test_miles_tie_within_a_tenth_falls_through_to_driving_time():
     ranked = rank([score("A", sev=25.0, secs=2000), score("B", sev=25.0000001, secs=1000)])
     assert ranked[0].route_id == "B"

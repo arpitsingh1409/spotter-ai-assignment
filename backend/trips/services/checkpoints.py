@@ -4,11 +4,23 @@ from datetime import datetime, timedelta, timezone
 from .types import Checkpoint, Route
 
 
+HOUR = timedelta(hours=1)
+
+
 def after(start: datetime, seconds: float) -> datetime:
     """`seconds` of real elapsed time after an aware `start`, in start's zone (safe across clock changes)."""
-    if start.tzinfo is None:
-        return start + timedelta(seconds=seconds)  # naive (tomtom's overlap samples): no zone to cross
     return (start.astimezone(timezone.utc) + timedelta(seconds=seconds)).astimezone(start.tzinfo)
+
+
+def hour_down(t: datetime) -> datetime:
+    """The UTC hour at or before t."""
+    return t.astimezone(timezone.utc).replace(minute=0, second=0, microsecond=0)
+
+
+def hour_up(t: datetime) -> datetime:
+    """The UTC hour at or after t."""
+    down = hour_down(t)
+    return down if down == t else down + HOUR
 
 
 def _miles(distance_miles: float, interval_miles: int) -> list[float]:
@@ -31,6 +43,11 @@ def _at(route: Route, mile: float) -> tuple[float, float, float]:
     (la0, lo0), (la1, lo1) = route.points[i - 1], route.points[i]
     s0, s1 = route.cum_seconds[i - 1], route.cum_seconds[i]
     return la0 + f * (la1 - la0), lo0 + f * (lo1 - lo0), s0 + f * (s1 - s0)
+
+
+def positions(route: Route, interval_miles: int) -> list[tuple[float, float]]:
+    """(lat, lon) at the same miles as the checkpoints, without times."""
+    return [_at(route, mile)[:2] for mile in _miles(route.distance_miles, interval_miles)]
 
 
 def place_checkpoints(route: Route, interval_miles: int, depart_at: datetime) -> list[Checkpoint]:

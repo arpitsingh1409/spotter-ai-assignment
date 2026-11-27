@@ -54,15 +54,24 @@ def _try(lines, half_width_miles: float, cell_miles: float) -> Grid:
     def centre(row, col):
         return west + (col + 0.5) * step, north_y - (row + 0.5) * step
 
+    def row_of(y):  # rows counted down from the north edge, with a fraction
+        return (north_y - y) / step
+
+    def col_of(x):  # columns counted from the west edge, with a fraction
+        return (x - west) / step
+
     kept = set()
     for line in lines:
+        # the route's own points are about 0.1 mile apart, so keeping one every half square skips no square along it
         for lat, lon in _samples(line, cell_miles / 2):
             x, y, r = lon, mercator_y(lat), _degrees(half_width_miles, lat)
-            kept.add((min(floor((north_y - y) / step), rows - 1), min(floor((x - west) / step), cols - 1)))
-            for row in range(max(0, floor((north_y - y - r) / step)), min(rows, ceil((north_y - y + r) / step))):
-                for col in range(max(0, floor((x - r - west) / step)), min(cols, ceil((x + r - west) / step))):
+            kept.add((min(floor(row_of(y)), rows - 1), min(floor(col_of(x)), cols - 1)))  # the square under it
+            first_row, end_row = max(0, floor(row_of(y + r))), min(rows, ceil(row_of(y - r)))
+            first_col, end_col = max(0, floor(col_of(x - r))), min(cols, ceil(col_of(x + r)))
+            for row in range(first_row, end_row):
+                for col in range(first_col, end_col):
                     cx, cy = centre(row, col)
-                    if (cx - x) ** 2 + (cy - y) ** 2 <= r ** 2:
+                    if (cx - x) ** 2 + (cy - y) ** 2 <= r ** 2:  # centre within the half width
                         kept.add((row, col))
 
     ordered = sorted(kept)  # (row, col) order is the same as index order

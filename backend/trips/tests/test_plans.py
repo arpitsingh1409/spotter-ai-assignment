@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 
 import pytest
@@ -60,9 +60,10 @@ def test_a_departure_two_hours_ago_is_refused(outside_world):
         "That departure time has already passed at the origin (it is Nov 28, 5:00 AM there).")
 
 
-def test_a_departure_thirty_minutes_ago_is_accepted(outside_world):
+def test_a_departure_thirty_minutes_ago_is_accepted_and_tomtom_gets_a_future_time(outside_world):
     plan = plans.create_plan(DENVER, CHICAGO, "2026-11-28T04:30", 38000)
-    assert plan.depart_at.isoformat() == "2026-11-28T04:30:00-07:00"
+    assert plan.depart_at.isoformat() == "2026-11-28T04:30:00-07:00"  # the plan keeps the typed time
+    assert outside_world.call_args.args[2] >= NOW + timedelta(minutes=1)
 
 
 def test_a_departure_too_far_ahead_is_refused(outside_world):

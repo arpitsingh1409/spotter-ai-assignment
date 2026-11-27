@@ -5,6 +5,7 @@ import pytest
 
 from trips.exceptions import QuotaExceeded, UpstreamError
 from trips.services import outside, weather
+from trips.services.risk import Level, rain_level
 from trips.services.types import Reading
 
 START = datetime(2026, 11, 28, 15, tzinfo=timezone.utc)
@@ -49,6 +50,13 @@ def test_rain_is_rain_plus_showers(get_json):
     assert reading.rain_in_hr == pytest.approx(0.15)
     assert (reading.wind_mph, reading.gust_mph, reading.snow_in_hr) == (10.0, 20.0, 0.0)
     assert isinstance(reading, Reading)
+
+
+def test_rain_plus_showers_has_no_float_noise(get_json):
+    get_json.return_value = [body(rain=[0.09] * 4, showers=[0.01] * 4)]
+    rain = weather.get_series([DENVER], START, END)[0].at(START).rain_in_hr
+    assert rain == 0.1
+    assert rain_level(rain) == Level.MODERATE
 
 
 def test_nearest_hour(get_json):
@@ -124,3 +132,19 @@ def test_time_zone_lookup_is_cached(get_json):
     assert weather.lookup_time_zone(39.74, -104.99) == "America/Denver"
     assert get_json.call_count == 1
     assert get_json.call_args.args[1]["timezone"] == "auto"
+
+
+def test_many_positions_are_asked_for_150_at_a_time_and_come_back_in_order(get_json):
+    positions = [(30 + i / 100, -100.0) for i in range(350)]
+    get_json.side_effect = lambda url, params, service: [
+        body(wind_speed_10m=[float(lat)] * 4) for lat in params["latitude"].split(",")]
+    result = weather.get_series(positions, START, END)
+    sizes = [len(c.args[1]["latitude"].split(",")) for c in get_json.call_args_list]
+    assert sizes == [150, 150, 50]
+    assert [s.at(START).wind_mph for s in result] == [round(lat, 3) for lat, _ in positions]
+
+
+def test_time_zone_cache_tells_apart_places_a_few_miles_apart(get_json):
+    get_json.side_effect = [{"timezone": "America/Chicago"}, {"timezone": "America/Denver"}]
+    assert weather.lookup_time_zone(39.74, -101.0) == "America/Chicago"
+    assert weather.lookup_time_zone(39.74, -101.04) == "America/Denver"

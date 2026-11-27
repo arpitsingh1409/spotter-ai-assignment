@@ -20,9 +20,12 @@ class Level(IntEnum):
 
 # Each list holds the lowest value of Moderate, High, Severe, No Travel.
 # A value on a boundary goes to the higher level; "over X" starts at the next float after X.
-WIND_MPH = [25, 35, 45, 55]        # 25-35 Moderate, 35-45 High, 45-55 Severe, 55 and over No Travel
-RAIN_IN_HR = [0.10, 0.25, 0.50, nextafter(1.0, inf)]  # 0.10-0.25, 0.25-0.50, 0.50-1.00, over 1.00
-SNOW_IN_HR = [0.5, 1.0, 2.0, nextafter(3.0, inf)]  # 0.5-1.0, 1.0-2.0, 2.0-3.0, over 3.0
+# Wind mph: 25 to under 35 Moderate, 35 to under 45 High, 45 to under 55 Severe, 55 and over No Travel.
+WIND_MPH = [25, 35, 45, 55]
+# Rain in/hr: 0.10 to under 0.25 Moderate, 0.25 to under 0.50 High, 0.50 to 1.00 Severe, over 1.00 No Travel.
+RAIN_IN_HR = [0.10, 0.25, 0.50, nextafter(1.0, inf)]
+# Snow in/hr: 0.5 to under 1.0 Moderate, 1.0 to under 2.0 High, 2.0 to 3.0 Severe, over 3.0 No Travel.
+SNOW_IN_HR = [0.5, 1.0, 2.0, nextafter(3.0, inf)]
 
 
 def _level(value: float, thresholds: list[float]) -> Level:
@@ -50,7 +53,7 @@ def assess(reading: Reading, load_lb: float) -> tuple[Level, str]:
     """Worst of wind, rain and snow, with a plain reason. Ties go wind, snow, rain."""
     gusting = reading.gust_mph > reading.wind_mph
     wind = max(reading.wind_mph, reading.gust_mph)
-    wind_text = f"Wind gusts {wind:.0f} mph" if gusting else f"Wind {wind:.0f} mph"
+    wind_text = f"Wind gusts {wind:g} mph" if gusting else f"Wind {wind:g} mph"
     wind_lvl = wind_level(wind, load_lb)
     if wind_lvl > wind_level(wind, 0):
         limit = 30_000 if wind_lvl == Level.NO_TRAVEL else 40_000
@@ -58,8 +61,8 @@ def assess(reading: Reading, load_lb: float) -> tuple[Level, str]:
 
     candidates = [
         (wind_lvl, wind_text),
-        (snow_level(reading.snow_in_hr), f"Snow {reading.snow_in_hr:.1f} in/hr"),
-        (rain_level(reading.rain_in_hr), f"Rain {reading.rain_in_hr:.2f} in/hr"),
+        (snow_level(reading.snow_in_hr), f"Snow {reading.snow_in_hr:g} in/hr"),
+        (rain_level(reading.rain_in_hr), f"Rain {reading.rain_in_hr:g} in/hr"),
     ]
     level, reason = max(candidates, key=lambda c: c[0])  # max keeps the first of equals
     if level == Level.LOW:

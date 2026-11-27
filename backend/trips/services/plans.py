@@ -44,7 +44,9 @@ def create_plan(origin: tuple[float, float], destination: tuple[float, float],
     time_zone = weather.lookup_time_zone(*origin)
     depart_at = _depart_at(depart_at_local, time_zone)
     gross_lb = min(load_lb + settings.EMPTY_TRUCK_LB, settings.MAX_GROSS_LB)
-    routes = tomtom.fetch_routes(origin, destination, depart_at, gross_weight_kg=round(gross_lb * KG_PER_LB))
+    # TomTom wants a departure in the future; the plan, ETAs and weather keep the typed time
+    tomtom_depart_at = max(depart_at, now() + timedelta(minutes=1))
+    routes = tomtom.fetch_routes(origin, destination, tomtom_depart_at, gross_weight_kg=round(gross_lb * KG_PER_LB))
     routes = [r for r in routes if len(r.points) >= 2]
     if not routes:
         raise BadRequest(NO_ROUTE)

@@ -86,6 +86,13 @@ def test_one_route_then_detours_fill_up():
     assert "circle(" in get.call_args_list[1].args[0]
 
 
+def test_failed_detour_calls_keep_the_route_in_hand():
+    answers = [routes(RAW), UpstreamError("TomTom is not responding."), UpstreamError("TomTom is not responding.")]
+    with patch.object(outside, "get_json", side_effect=answers):
+        result = fetch_routes(DENVER, CHICAGO, DEPART, 33000)
+    assert [r.id for r in result] == ["A"]
+
+
 def test_detours_that_repeat_a_route_are_dropped():
     with patch.object(outside, "get_json", side_effect=[routes(RAW)] * 3):
         result = fetch_routes(DENVER, CHICAGO, DEPART, 33000)
@@ -151,7 +158,7 @@ def test_caption_never_raises_on_odd_answers():
         assert copyright_caption() == "© TomTom"
 
 
-@pytest.mark.parametrize("text", ["", "   "])
+@pytest.mark.parametrize("text", ["", "   ", None])
 def test_empty_caption_gives_the_fallback_and_is_tried_again(text):
     with patch.object(outside, "get_json", return_value={"copyrightsCaption": text}):
         assert copyright_caption() == "© TomTom"

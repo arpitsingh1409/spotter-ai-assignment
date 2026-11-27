@@ -65,6 +65,14 @@ def rank(scores: list[RouteScore]) -> list[RouteScore]:
     return sorted(scores, key=_key)  # stable: equal routes keep their incoming order
 
 
+def _duration(minutes: int) -> str:
+    """30 min, 2h, 2h 50m."""
+    if minutes < 60:
+        return f"{minutes} min"
+    hours, rest = divmod(minutes, 60)
+    return f"{hours}h {rest}m" if rest else f"{hours}h"
+
+
 def explain(ranked: list[RouteScore]) -> str:
     if len(ranked) < 2:
         return "Only one route was found."
@@ -74,5 +82,5 @@ def explain(ranked: list[RouteScore]) -> str:
             return f"{label}: {fmt.format(value(best))} versus {fmt.format(value(other))} on Route {other.route_id}."
     minutes = round((other.duration_seconds - best.duration_seconds) / 60)
     if minutes > 0:
-        return f"Same weather risk as Route {other.route_id}, and {minutes} min faster."
+        return f"Same weather risk as Route {other.route_id}, and {_duration(minutes)} faster."
     return f"Same weather risk and driving time as Route {other.route_id}."

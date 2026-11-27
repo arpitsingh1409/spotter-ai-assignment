@@ -1,23 +1,10 @@
 """The GET /risk answer: weather and risk at every checkpoint, and the routes ranked (design doc 7.3)."""
-from datetime import datetime, timedelta, timezone
-
 from ..exceptions import BadRequest
 from . import ranking, risk, weather
-from .checkpoints import after, place_checkpoints
+from .checkpoints import HOUR, after, hour_down, hour_up, place_checkpoints
 from .plans import allowed_intervals
 from .risk import Level
 from .types import Plan
-
-HOUR = timedelta(hours=1)
-
-
-def _hour_down(t: datetime) -> datetime:
-    return t.astimezone(timezone.utc).replace(minute=0, second=0, microsecond=0)
-
-
-def _hour_up(t: datetime) -> datetime:
-    down = _hour_down(t)
-    return down if down == t else down + HOUR
 
 
 def _check_interval(plan: Plan, interval_miles: int) -> None:
@@ -32,7 +19,7 @@ def _readings(plan: Plan, checkpoints: list) -> list:
     """One weather lookup for every checkpoint of every route (get_series asks once per position)."""
     last_arrival = max(after(plan.depart_at, r.duration_seconds) for r in plan.routes)
     series = weather.get_series([(c.lat, c.lon) for c in checkpoints],
-                                _hour_down(plan.depart_at), _hour_up(last_arrival) + HOUR)
+                                hour_down(plan.depart_at), hour_up(last_arrival) + HOUR)
     return [s.at(c.eta) for s, c in zip(series, checkpoints)]
 
 
@@ -64,9 +51,11 @@ def _route(route, checkpoints, readings, load_lb) -> tuple[dict, ranking.RouteSc
 def assess_plan(plan: Plan, interval_miles: int) -> dict:
     _check_interval(plan, interval_miles)
     per_route = [place_checkpoints(r, interval_miles, plan.depart_at) for r in plan.routes]
-    readings = iter(_readings(plan, [c for cps in per_route for c in cps]))
-    results = [_route(r, cps, [next(readings) for _ in cps], plan.load_lb)
-               for r, cps in zip(plan.routes, per_route)]
+    readings = _readings(plan, [c for cps in per_route for c in cps])  # all routes' checkpoints in one list
+    results, start = [], 0
+    for r, cps in zip(plan.routes, per_route):
+        results.append(_route(r, cps, readings[start:start + len(cps)], plan.load_lb))  # this route's share
+        start += len(cps)
     ranked = ranking.rank([score for _, score in results])
     rank_of = {score.route_id: i + 1 for i, score in enumerate(ranked)}
     return {

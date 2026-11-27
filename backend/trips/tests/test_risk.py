@@ -10,7 +10,7 @@ def test_wind_table(mph, expected):
 
 @pytest.mark.parametrize("mph,load,expected", [
     (34.9, 45000, L.MODERATE), (35, 40000, L.HIGH), (35, 40001, L.SEVERE), (44.9, 45000, L.SEVERE),
-    (45, 30000, L.SEVERE), (45, 30001, L.NO_TRAVEL), (54.9, 30001, L.NO_TRAVEL), (55, 0, L.NO_TRAVEL)])
+    (45, 30000, L.SEVERE), (45, 30001, L.NO_TRAVEL), (54.9, 30001, L.NO_TRAVEL), (55, 0, L.NO_TRAVEL), (40, 35000, L.HIGH)])
 def test_load_rules(mph, load, expected):
     assert wind_level(mph, load) == expected
 
@@ -30,11 +30,18 @@ def test_snow_table(v, expected):
     (Reading(5, 8, 0, 0), 0, (L.LOW, "No significant wind, rain or snow")),
     (Reading(20, 38, 0, 0), 0, (L.HIGH, "Wind gusts 38 mph")),
     (Reading(40, 30, 0, 0), 0, (L.HIGH, "Wind 40 mph")),
-    (Reading(10, 12, 0.6, 0), 0, (L.SEVERE, "Rain 0.60 in/hr")),
+    (Reading(10, 12, 0.6, 0), 0, (L.SEVERE, "Rain 0.6 in/hr")),
     (Reading(10, 12, 0, 1.2), 0, (L.HIGH, "Snow 1.2 in/hr")),
     (Reading(20, 38, 0.3, 0), 0, (L.HIGH, "Wind gusts 38 mph")),          # tie: wind, then snow, then rain
     (Reading(20, 47, 0, 0), 30001, (L.NO_TRAVEL, "Wind gusts 47 mph with a load over 30,000 lb")),
-    (Reading(20, 38, 0, 0), 40001, (L.SEVERE, "Wind gusts 38 mph with a load over 40,000 lb"))])
+    (Reading(20, 38, 0, 0), 40001, (L.SEVERE, "Wind gusts 38 mph with a load over 40,000 lb")),
+    (Reading(40, 40, 0, 0), 0, (L.HIGH, "Wind 40 mph")),
+    # the number shown is the number classified, so it sits on the same side of the threshold as the level
+    (Reading(54.6, 0, 0, 0), 0, (L.SEVERE, "Wind 54.6 mph")),
+    (Reading(20, 34.6, 0, 0), 0, (L.MODERATE, "Wind gusts 34.6 mph")),
+    (Reading(0, 0, 0, 3.04), 0, (L.NO_TRAVEL, "Snow 3.04 in/hr")),
+    (Reading(0, 0, 1.004, 0), 0, (L.NO_TRAVEL, "Rain 1.004 in/hr")),
+    (Reading(0, 0, 0.246, 0), 0, (L.MODERATE, "Rain 0.246 in/hr"))])
 def test_assess(reading, load, expected):
     assert assess(reading, load) == expected
 
