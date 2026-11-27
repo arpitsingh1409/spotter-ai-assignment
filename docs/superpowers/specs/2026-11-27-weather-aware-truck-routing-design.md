@@ -311,7 +311,7 @@ If even the top route has No Travel miles, `travel_advised` is false and the UI 
 
 Why these caps: Open-Meteo allows 600 positions a minute and 10,000 a day. A plan uses at most 350 checkpoint lookups plus 200 squares, so even the largest plan fits inside one minute. A typical plan (1,000 miles at 25-mile spacing) uses about 320, which allows about 30 new plans a day. Running the same plan again costs nothing.
 
-The squares are about 10 miles wide on short trips and grow on long ones (roughly 25 miles on a 1,000-mile trip, more on cross-country trips). The README says so.
+The squares are about 10 miles wide on short trips and grow on long ones. Measured on Denver to Chicago, where the three routes spread from Kansas to Minnesota: 179 squares, each about 38 miles wide. The README says so.
 
 **Browser side**
 1. For each of the 49 hours, paint a tiny picture: one pixel per square, coloured by risk level, see-through outside the corridor. All 49 are painted once when the data arrives.
