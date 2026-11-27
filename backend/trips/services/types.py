@@ -1,3 +1,4 @@
+from datetime import datetime
 from dataclasses import dataclass
 
 
@@ -8,3 +9,28 @@ class Reading:
     gust_mph: float
     rain_in_hr: float
     snow_in_hr: float
+
+
+@dataclass(frozen=True)
+class Checkpoint:
+    mile: float
+    lat: float
+    lon: float
+    eta: datetime
+
+
+@dataclass
+class Route:
+    """Three equal-length lists; running totals start at 0. Units: miles, seconds."""
+    id: str
+    points: list[tuple[float, float]]
+    cum_miles: list[float]
+    cum_seconds: list[float]
+
+    @property
+    def distance_miles(self) -> float:
+        return self.cum_miles[-1]
+
+    @property
+    def duration_seconds(self) -> float:
+        return self.cum_seconds[-1]
