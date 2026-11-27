@@ -1,1 +1,40 @@
+@import url('https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&display=swap');
 @import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Atkinson Hyperlegible Next', ui-sans-serif, system-ui, sans-serif;
+
+  /* Neutral surface and one accent. */
+  --color-paper: #f4f5f3;
+  --color-card: #ffffff;
+  --color-ink: #1b2129;
+  --color-muted: #5d6773;
+  --color-line: #d8dce0;
+  --color-accent: #2453c7;
+  --color-accent-soft: #e6ecfa;
+
+  /* Risk colours, reserved for risk. Keep in step with src/lib/colors.ts. */
+  --color-risk-low: #2f9e5f;
+  --color-risk-moderate: #d9a800;
+  --color-risk-high: #e8711c;
+  --color-risk-severe: #cf2f3a;
+  --color-risk-no-travel: #6a3aa8;
+  --color-route-grey: #7d8794;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  @apply bg-paper font-sans text-ink antialiased;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
