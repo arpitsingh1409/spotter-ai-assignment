@@ -1,0 +1,52 @@
+from unittest.mock import Mock, patch
+
+import pytest
+import requests
+
+from trips.exceptions import QuotaExceeded, UpstreamError
+from trips.services import outside
+
+URL = "https://example.test/x"
+
+
+def answer(status, body=None, text=None):
+    resp = Mock(status_code=status)
+    if body is not None:
+        resp.json.return_value = body
+    else:
+        resp.json.side_effect = ValueError(text)
+    return resp
+
+
+def test_ok_returns_parsed_body_with_timeout():
+    with patch.object(outside.session, "get", return_value=answer(200, {"a": 1})) as get:
+        assert outside.get_json(URL, {"q": 1}, service="TomTom") == {"a": 1}
+    assert get.call_args.kwargs["timeout"] == 15
+
+
+def test_429_is_busy():
+    with patch.object(outside.session, "get", return_value=answer(429, {})):
+        with pytest.raises(QuotaExceeded) as e:
+            outside.get_json(URL, {}, service="TomTom")
+    assert str(e.value.detail) == "TomTom is busy. Try again in a minute."
+
+
+@pytest.mark.parametrize("effect", [
+    answer(503, {}),
+    requests.ConnectionError("boom"),
+    requests.Timeout("slow"),
+    answer(200, text="not json"),
+])
+def test_not_responding(effect):
+    kwargs = {"side_effect": effect} if isinstance(effect, Exception) else {"return_value": effect}
+    with patch.object(outside.session, "get", **kwargs):
+        with pytest.raises(UpstreamError) as e:
+            outside.get_json(URL, {}, service="TomTom")
+    assert str(e.value.detail) == "TomTom is not responding. Try again shortly."
+
+
+def test_other_4xx_is_rejected_with_status_and_body():
+    with patch.object(outside.session, "get", return_value=answer(400, {"x": 1})):
+        with pytest.raises(outside.Rejected) as e:
+            outside.get_json(URL, {}, service="TomTom")
+    assert e.value.status == 400 and e.value.body == {"x": 1}
