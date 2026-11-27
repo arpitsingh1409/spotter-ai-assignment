@@ -137,4 +137,4 @@ def copyright_caption() -> str:
             _caption = str(_get(CAPTION_URL, {})["copyrightsCaption"]).strip() or None
         except Exception:  # any failure: show the fallback now and try again next time
             return FALLBACK_CAPTION
-    return _caption
+    return _caption or FALLBACK_CAPTION  # an empty caption is remembered as nothing, so it is asked for again

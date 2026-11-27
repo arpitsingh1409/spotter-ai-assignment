@@ -149,3 +149,12 @@ def test_failed_caption_falls_back_and_is_tried_again():
 def test_caption_never_raises_on_odd_answers():
     with patch.object(outside, "get_json", return_value={"nothing": 1}):
         assert copyright_caption() == "© TomTom"
+
+
+@pytest.mark.parametrize("text", ["", "   "])
+def test_empty_caption_gives_the_fallback_and_is_tried_again(text):
+    with patch.object(outside, "get_json", return_value={"copyrightsCaption": text}):
+        assert copyright_caption() == "© TomTom"
+    with patch.object(outside, "get_json", return_value=CAPTION) as get:
+        assert copyright_caption() == "Copyright 2026 TomTom International BV"
+    assert get.call_count == 1
