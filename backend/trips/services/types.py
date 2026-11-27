@@ -34,3 +34,13 @@ class Route:
     @property
     def duration_seconds(self) -> float:
         return self.cum_seconds[-1]
+
+
+@dataclass
+class Plan:
+    """A trip's routes, kept for follow-up requests. `depart_at` is aware, in the origin's zone."""
+    id: str
+    depart_at: datetime
+    time_zone: str
+    load_lb: int
+    routes: list[Route]
