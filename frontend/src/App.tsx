@@ -72,13 +72,13 @@ export default function App() {
             theme={theme}
           />
           {!plan && !planLoading && (
-            <div className="pointer-events-none absolute inset-x-3 top-3 flex justify-center">
+            <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-3">
               <p className="max-w-sm rounded-md border border-line bg-card/95 px-4 py-3 text-center text-small text-ink shadow-sm">
                 Enter where you start and where you are going to compare three truck routes by the weather along them.
               </p>
             </div>
           )}
-          <div className="pointer-events-none absolute right-3 bottom-8 max-w-[calc(100%-1.5rem)]">
+          <div className="pointer-events-none absolute top-3 right-3 max-w-[calc(100%-1.5rem)]">
             <div className="pointer-events-auto">
               <Legend theme={theme} />
             </div>

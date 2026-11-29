@@ -11,6 +11,7 @@ const popup = new Popup({ closeButton: true, maxWidth: '260px', offset: 8 })
 // The click handler is made once, so it reads the latest checkpoints and zone from here.
 type Dot = { routeId: string; checkpoint: CheckpointRisk }
 let current: { dots: Dot[]; timeZone: string; theme: Theme } = { dots: [], timeZone: 'UTC', theme: 'light' }
+let open: Dot | undefined // the dot whose box was opened last
 // Layer listeners belong to the map, not the style, so they outlive a theme change: attach them once per map.
 const hooked = new WeakSet<Map>()
 
@@ -61,8 +62,12 @@ export function showCheckpoints(
   timeZone: string,
   theme: Theme,
 ): void {
-  popup.remove() // a box left open would describe the old route or plan
   const dots: Dot[] = (risk?.routes ?? []).flatMap((r) => r.checkpoints.map((checkpoint) => ({ routeId: r.id, checkpoint })))
+  // An open box stays while its checkpoint is still on the map (a theme or selection change), redrawn in the theme.
+  // After a new search or spacing it would describe weather that is gone, so it closes.
+  const kept = popup.isOpen() && dots.find((d) => d.checkpoint === open?.checkpoint)
+  if (kept) popup.setDOMContent(details(kept, timeZone, theme))
+  else popup.remove()
   const data: FeatureCollection = {
     type: 'FeatureCollection',
     features: dots.map(({ routeId, checkpoint: c }, i) => ({
@@ -106,6 +111,7 @@ export function showCheckpoints(
   map.on('mouseleave', 'checkpoints-dot', () => (map.getCanvas().style.cursor = ''))
   map.on('click', 'checkpoints-dot', (e) => {
     const dot = current.dots[e.features?.[0]?.properties.i]
+    open = dot
     if (dot) popup.setLngLat([dot.checkpoint.lon, dot.checkpoint.lat]).setDOMContent(details(dot, current.timeZone, current.theme)).addTo(map)
   })
 }

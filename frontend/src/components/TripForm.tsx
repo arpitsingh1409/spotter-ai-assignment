@@ -48,8 +48,7 @@ export default function TripForm({ onSubmit, loading, plan }: Props) {
 
   const loadLb = parseLb(load)
   const truckLb = parseLb(truck)
-  const planMatches =
-    plan && sent && sent.load === loadLb && sent.truck === truckLb && typeof plan.truck_weight_lb === 'number'
+  const planMatches = plan && sent && sent.load === loadLb && sent.truck === truckLb
   const weightLine = wholeTruckLine(loadLb, truckLb, planMatches ? plan : undefined)
 
   function submit(e: React.FormEvent) {

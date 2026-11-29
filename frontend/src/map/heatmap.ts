@@ -22,13 +22,15 @@ const palette = (theme: Theme): Rgba[] =>
 // and a theme change repaints from the answer already held, without asking the server again.
 const painted = new WeakMap<Heatmap, Partial<Record<Theme, ImageData[]>>>()
 
+function paint(h: Heatmap, theme: Theme): ImageData[] {
+  const colours = palette(theme)
+  return h.frames.map((frame) => new ImageData(paintFrame(h.cols, h.rows, h.cells, frame, colours), h.cols, h.rows))
+}
+
 function pictures(h: Heatmap, theme: Theme): ImageData[] {
   const byTheme = painted.get(h) ?? {}
   painted.set(h, byTheme)
-  const colours = palette(theme)
-  return (byTheme[theme] ??= h.frames.map(
-    (frame) => new ImageData(paintFrame(h.cols, h.rows, h.cells, frame, colours), h.cols, h.rows),
-  ))
+  return (byTheme[theme] ??= paint(h, theme))
 }
 
 /**

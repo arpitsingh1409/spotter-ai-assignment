@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { resolveTheme, THEME_KEY, type Theme } from '../lib/theme'
 
 // Storage can be blocked (private modes, site settings), so reading or writing the choice must never throw.
@@ -21,17 +21,15 @@ export function useTheme(): { theme: Theme; toggle(): void } {
     document.documentElement.dataset.theme = theme
   }, [theme])
 
-  const toggle = useCallback(() => {
-    setTheme((t) => {
-      const next = t === 'dark' ? 'light' : 'dark'
-      try {
-        localStorage.setItem(THEME_KEY, next)
-      } catch {
-        // not remembered; the switch still works for this visit
-      }
-      return next
-    })
-  }, [])
+  function toggle() {
+    const next = theme === 'dark' ? 'light' : 'dark'
+    try {
+      localStorage.setItem(THEME_KEY, next)
+    } catch {
+      // not remembered; the switch still works for this visit
+    }
+    setTheme(next)
+  }
 
   return { theme, toggle }
 }
