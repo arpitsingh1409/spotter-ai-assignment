@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# NOT RUN YET. Written ahead of time; nobody has executed this script.
+# Used for the live deployment on 2026-11-29.
 #
 # Deploys the app to Google Cloud Run (region us-central1) with ONE fixed outgoing IP address.
 #
@@ -20,10 +20,10 @@
 #
 # The first run asks once whether to create a build repository (Artifact Registry): answer yes.
 #
-# Check after the first run: the rate limit (60 requests a minute) must count per visitor.
-# The script tells Django to trust one proxy (DJANGO_NUM_PROXIES=1, Google's front end).
-# Confirm that by sending a request with a made-up X-Forwarded-For header 70 times; it must
-# still get rate limited. If not, the number of proxies is wrong.
+# The rate limit (60 requests a minute) must count per visitor, so the script tells Django to
+# trust one proxy (DJANGO_NUM_PROXIES=1, Google's front end). Checked on the first run: 70
+# requests, each with a different made-up X-Forwarded-For header, were refused after the 60th.
+# Repeat that check if the app is ever put behind a different front end.
 #
 # Your own web address (optional): set DOMAIN. Prove once that the base domain is yours:
 #   gcloud domains verify example.com
