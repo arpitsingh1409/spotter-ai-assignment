@@ -2,11 +2,11 @@
 
 A React + Django app that helps a truck driver pick the safest of three routes. Enter an origin, a destination, a departure time and a load weight. The app finds three truck routes, checks the forecast along each one for the hour the truck will be there, scores every stretch with the brief's risk and load rules, and recommends a route. The map shows the routes coloured by risk, a dot at every checkpoint, and a weather picture of the corridor with a 0 to 48 hour slider.
 
-**Live demo:** https://spotter.arpit-singh.com (also at https://truck-weather-494647879892.us-central1.run.app)
+**Live demo:** https://spotter.arpit-singh.com
 
 **Assumptions and limitations:** [ASSUMPTIONS.md](ASSUMPTIONS.md)
 
-## Outside services
+## Third-party services
 
 | Service | Used for | Free plan limits | How the app stays inside them |
 |---|---|---|---|
@@ -20,7 +20,7 @@ Limits are as each service publishes them (November 2026). When one is reached, 
 ## How it works
 
 ```
-Browser (React + MapLibre)          Server (Django)                Outside
+Browser (React + MapLibre)          Server (Django)                Third party
   POST /api/plans             ──►   three truck routes       ──►   TomTom
   GET  /api/plans/{id}/risk   ──►   checkpoints, risk, rank  ──►   Open-Meteo
   GET  /api/plans/{id}/heatmap──►   corridor grid, 49 hours  ──►   Open-Meteo
@@ -62,7 +62,7 @@ The rules live in `backend/trips/services/risk.py` and `ranking.py`, with a test
 | Map | MapLibre GL JS | Draws the routes, checkpoint dots, labels, truck markers and the weather picture. |
 | Requests | TanStack Query | Loading and error states. A spacing already seen is answered from memory. |
 | Styling | Tailwind CSS | Light and dark themes from one set of colour variables. |
-| Tests | pytest, Vitest | 199 backend and 32 frontend tests. None calls an outside service. |
+| Tests | pytest, Vitest | 199 backend and 32 frontend tests. None calls a third-party service. |
 | Hosting | Docker, Google Cloud Run | One container serves the page and the API. One always-on instance with its own outgoing address, so the weather allowance is not shared. |
 
 **Speed**, measured on Denver to Chicago: routes in 4 to 5 seconds (waiting for TomTom), risk in about half a second, the weather picture in about 1.3 seconds, and the slider with no request at all.
