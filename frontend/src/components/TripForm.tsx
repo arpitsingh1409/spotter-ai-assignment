@@ -43,6 +43,7 @@ export default function TripForm({ onSubmit, loading, plan }: Props) {
   const [load, setLoad] = useState('38,000')
   const [truck, setTruck] = useState('35,000')
   const [missing, setMissing] = useState(false)
+  const [why, setWhy] = useState(false) // the note behind the small "i" beside the whole-truck line
   // The weights of the last search, to tell whether the plan on screen is for the boxes as they are now.
   const [sent, setSent] = useState<{ load: number; truck: number } | null>(null)
 
@@ -82,9 +83,29 @@ export default function TripForm({ onSubmit, loading, plan }: Props) {
       <div className="space-y-3">
         <WeightBox id="load" label="Load" value={load} onChange={setLoad} />
         <WeightBox id="truck" label="Empty truck and trailer" value={truck} onChange={setTruck} />
-        <p id="whole-truck" aria-live="polite" className={`${hint} tabular-nums`}>
-          {weightLine}
-        </p>
+        <div className={`${hint} flex items-center gap-1.5`}>
+          <p id="whole-truck" aria-live="polite" className="tabular-nums">
+            {weightLine}
+          </p>
+          {weightLine && (
+            <button
+              type="button"
+              aria-label="Why the whole truck's weight is shown"
+              aria-expanded={why}
+              aria-controls="whole-truck-why"
+              onClick={() => setWhy(!why)}
+              className="inline-flex size-5 shrink-0 items-center justify-center rounded-full border border-muted text-tiny leading-none font-semibold text-muted hover:border-ink hover:text-ink"
+            >
+              i
+            </button>
+          )}
+        </div>
+        {why && weightLine && (
+          <p id="whole-truck-why" className={hint}>
+            TomTom, the route service, needs the whole truck's weight so it can pick roads a truck that heavy may use.
+            The risk rules use the load only.
+          </p>
+        )}
       </div>
       {missing && (
         <p className="text-small text-ink" role="alert">Pick a place from the list for both From and To.</p>
