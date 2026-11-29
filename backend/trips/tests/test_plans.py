@@ -48,6 +48,26 @@ def test_gross_weight_is_capped_at_the_legal_limit(outside_world):
     assert outside_world.call_args.kwargs["gross_weight_kg"] == round(80000 * 0.45359237)
 
 
+def test_truck_weight_defaults_to_the_setting_and_gross_is_told_to_tomtom(outside_world):
+    plan = plans.create_plan(DENVER, CHICAGO, "2026-11-28T08:00", 38000)
+    assert (plan.truck_lb, plan.gross_lb) == (35000, 73000)
+    assert outside_world.call_args.kwargs["gross_weight_kg"] == round(73000 * 0.45359237)
+    answer = plans.describe(plan)
+    assert (answer["empty_truck_lb"], answer["truck_weight_lb"], answer["truck_weight_capped"]) == (35000, 73000, False)
+
+
+def test_a_given_truck_weight_replaces_the_default(outside_world):
+    plan = plans.create_plan(DENVER, CHICAGO, "2026-11-28T08:00", 38000, truck_lb=30000)
+    assert (plan.truck_lb, plan.gross_lb) == (30000, 68000)
+
+
+def test_the_answer_says_when_the_truck_weight_was_capped(outside_world):
+    plan = plans.create_plan(DENVER, CHICAGO, "2026-11-28T08:00", 60000, truck_lb=35000)
+    assert plan.gross_lb == 80000
+    answer = plans.describe(plan)
+    assert (answer["truck_weight_lb"], answer["truck_weight_capped"]) == (80000, True)
+
+
 def test_same_place_twice_is_refused(outside_world):
     with pytest.raises(BadRequest, match="^Origin and destination are the same place.$"):
         plans.create_plan(DENVER, DENVER, "2026-11-28T08:00", 38000)

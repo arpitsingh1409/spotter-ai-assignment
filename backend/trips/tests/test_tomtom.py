@@ -144,6 +144,13 @@ def test_suggestions_share_one_entry_across_spelling_and_spacing():
     assert get.call_count == 2   # one for "denv", one for "den ver"
 
 
+def test_a_long_non_ascii_query_is_remembered_without_a_cache_key_warning():
+    with patch.object(outside, "get_json", return_value=SEARCH) as get:
+        suggest_places("é" * 100)
+        suggest_places("é" * 100)
+    assert get.call_count == 1
+
+
 def test_failed_suggestions_are_not_remembered():
     with patch.object(outside, "get_json", side_effect=UpstreamError("down")) as get:
         with pytest.raises(UpstreamError):

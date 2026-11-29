@@ -38,12 +38,14 @@ def _depart_at(depart_at_local: str, time_zone: str) -> datetime:
 
 
 def create_plan(origin: tuple[float, float], destination: tuple[float, float],
-                depart_at_local: str, load_lb: int) -> Plan:
+                depart_at_local: str, load_lb: int, truck_lb: int | None = None) -> Plan:
     if haversine_miles(origin, destination) < 1:
         raise BadRequest("Origin and destination are the same place.")
     time_zone = weather.lookup_time_zone(*origin)
     depart_at = _depart_at(depart_at_local, time_zone)
-    gross_lb = min(load_lb + settings.EMPTY_TRUCK_LB, settings.MAX_GROSS_LB)
+    if truck_lb is None:
+        truck_lb = settings.EMPTY_TRUCK_LB
+    gross_lb = min(load_lb + truck_lb, settings.MAX_GROSS_LB)
     # TomTom wants a departure in the future; the plan, ETAs and weather keep the typed time
     tomtom_depart_at = max(depart_at, now() + timedelta(minutes=1))
     routes = tomtom.fetch_routes(origin, destination, tomtom_depart_at, gross_weight_kg=round(gross_lb * KG_PER_LB))
@@ -52,7 +54,7 @@ def create_plan(origin: tuple[float, float], destination: tuple[float, float],
         raise BadRequest(NO_ROUTE)
     if any(r.duration_seconds > MAX_TRIP_HOURS * 3600 for r in routes):
         raise BadRequest("This trip is too long to forecast.")
-    plan = Plan(secrets.token_urlsafe(8), depart_at, time_zone, load_lb, routes)
+    plan = Plan(secrets.token_urlsafe(8), depart_at, time_zone, load_lb, routes, truck_lb, gross_lb)
     cache.set(f"plan:{plan.id}", plan, settings.PLAN_TTL_SECONDS)
     return plan
 
@@ -91,4 +93,6 @@ def describe(plan: Plan) -> dict:
     return {"plan_id": plan.id, "depart_at": plan.depart_at.isoformat(timespec="seconds"),
             "origin_time_zone": plan.time_zone, "allowed_intervals": allowed_intervals(plan),
             "note": _note(len(plan.routes)), "routes": routes,
-            "tomtom_credit": tomtom.copyright_caption()}
+            "tomtom_credit": tomtom.copyright_caption(),
+            "empty_truck_lb": plan.truck_lb, "truck_weight_lb": plan.gross_lb,
+            "truck_weight_capped": plan.load_lb + plan.truck_lb > settings.MAX_GROSS_LB}

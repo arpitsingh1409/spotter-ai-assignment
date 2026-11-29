@@ -26,7 +26,7 @@ def create_plan(request):
     data = _checked(PlanRequest, request.data)
     origin, destination = data["origin"], data["destination"]
     plan = plans.create_plan((origin["lat"], origin["lon"]), (destination["lat"], destination["lon"]),
-                             data["depart_at"], data["load_lb"])
+                             data["depart_at"], data["load_lb"], data.get("truck_lb"))
     return Response(plans.describe(plan))
 
 

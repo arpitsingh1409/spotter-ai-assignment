@@ -1,4 +1,5 @@
 """TomTom truck routes (with a detour fallback) and address suggestions."""
+import hashlib
 from datetime import datetime
 from math import cos, radians
 from urllib.parse import quote
@@ -124,7 +125,8 @@ def fetch_routes(origin: tuple[float, float], destination: tuple[float, float],
 
 def suggest_places(query: str) -> list[dict]:
     """Up to 5 US places for a partly typed address; each answer is remembered for a day."""
-    cache_key = "suggest:" + quote(" ".join(query.lower().split()), safe="")  # no spaces: memcached keys forbid them
+    normalised = " ".join(query.lower().split())
+    cache_key = "suggest:" + hashlib.sha256(normalised.encode()).hexdigest()
     found = cache.get(cache_key)
     if found is not None:
         return found

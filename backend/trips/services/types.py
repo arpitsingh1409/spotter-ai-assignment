@@ -44,3 +44,5 @@ class Plan:
     time_zone: str
     load_lb: int
     routes: list[Route]
+    truck_lb: int = 0   # empty truck
+    gross_lb: int = 0   # load plus truck, capped: the weight the route service was told

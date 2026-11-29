@@ -58,7 +58,7 @@ def create(client):
 def test_post_plan(client, fetch):
     data = create(client)
     assert set(data) == {"plan_id", "depart_at", "origin_time_zone", "allowed_intervals", "note", "routes",
-                         "tomtom_credit"}
+                         "tomtom_credit", "empty_truck_lb", "truck_weight_lb", "truck_weight_capped"}
     assert data["depart_at"] == "2026-11-28T08:00:00-07:00"
     assert data["origin_time_zone"] == "America/Denver"
     assert data["allowed_intervals"] == [10, 25, 50]
@@ -70,6 +70,25 @@ def test_post_plan(client, fetch):
                               "geometry", "geometry_miles"}
         assert len(route["geometry"]) == len(route["geometry_miles"])
     assert data["routes"][0]["arrive_at"] == "2026-11-28T10:00:00-07:00"
+
+
+def test_truck_weight_in_the_answer(client, fetch):
+    data = create(client)
+    assert data["empty_truck_lb"] == 35000 and data["truck_weight_lb"] == 73000
+    assert post_plan(client, truck_lb=30000).json()["truck_weight_lb"] == 68000
+
+
+@pytest.mark.parametrize("truck", [-1, 80001, None, "abc"])
+def test_truck_weight_out_of_range(client, fetch, truck):
+    r = post_plan(client, truck_lb=truck)
+    assert r.status_code == 400 and r.json() == {"error": "Empty truck weight must be between 0 and 80,000 lb."}
+
+
+def test_risk_ignores_the_truck_weight(client, fetch):
+    with patch.object(weather, "get_series", fake_series(lambda lat, lon: lat > 40.5)):
+        a = risk(client, post_plan(client, truck_lb=20000).json()["plan_id"]).json()
+        b = risk(client, post_plan(client, truck_lb=40000).json()["plan_id"]).json()
+    assert a == b
 
 
 @pytest.mark.parametrize("load", [-1, 80001])

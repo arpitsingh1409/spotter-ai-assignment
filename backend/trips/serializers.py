@@ -3,6 +3,7 @@ from datetime import datetime
 
 from rest_framework import serializers
 
+TRUCK = "Empty truck weight must be between 0 and 80,000 lb."
 LOAD = "Load must be between 0 and 80,000 lb."
 DEPART = "Departure must be a date and time like 2026-11-28T08:00."
 SPACING = "Checkpoint spacing must be 10, 25 or 50 miles."
@@ -31,6 +32,9 @@ class PlanRequest(serializers.Serializer):
     depart_at = serializers.CharField(error_messages=_all(DEPART))
     load_lb = serializers.IntegerField(min_value=0, max_value=80_000,
                                        error_messages=_all(LOAD, "min_value", "max_value", "max_string_length"))
+
+    truck_lb = serializers.IntegerField(required=False, min_value=0, max_value=80_000,
+                                        error_messages=_all(TRUCK, "min_value", "max_value", "max_string_length"))
 
     def validate_depart_at(self, value):
         try:
