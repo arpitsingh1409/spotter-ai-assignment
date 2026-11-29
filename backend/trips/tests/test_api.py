@@ -125,7 +125,9 @@ def test_calm_weather_everything_low(client, fetch):
     assert r.status_code == 200
     data = r.json()
     assert data["travel_advised"] is True
-    assert data["recommended_route_id"] == "A"  # the fastest
+    assert data["rankings"]["strict"]["order"] == ["A", "B", "C"]  # all equally calm, so fastest first
+    assert data["rankings"]["relaxed"] == data["rankings"]["strict"]  # nothing is close-but-different to relax
+    assert set(data["rankings"]["strict"]) == {"order", "why"}
     distance = {route["id"]: route["distance_miles"] for route in plan["routes"]}
     for route in data["routes"]:
         assert route["checkpoints"] and route["stretches"]
@@ -134,7 +136,6 @@ def test_calm_weather_everything_low(client, fetch):
         assert list(route["miles_by_level"]) == LEVELS
         assert sum(route["miles_by_level"].values()) == pytest.approx(distance[route["id"]], abs=0.3)
         assert route["average_risk"] == 0
-    assert sorted(route["rank"] for route in data["routes"]) == [1, 2, 3]
 
 
 def test_gusty_route_ranks_last(client, fetch):
@@ -142,9 +143,10 @@ def test_gusty_route_ranks_last(client, fetch):
     with patch.object(weather, "get_series", side_effect=fake_series(lambda lat, lon: lat < 39.5)):
         data = risk(client, plan["plan_id"]).json()
     a = next(route for route in data["routes"] if route["id"] == "A")
-    assert a["rank"] == 3
     assert {c["level"] for c in a["checkpoints"]} == {"no_travel"}
-    assert data["recommended_route_id"] == "B" and data["travel_advised"] is True
+    for mode in ("strict", "relaxed"):  # No Travel miles decide in both
+        assert data["rankings"][mode]["order"] == ["B", "C", "A"]
+    assert data["travel_advised"] is True
 
 
 def test_gusts_everywhere_travel_not_advised(client, fetch):
@@ -159,7 +161,8 @@ def test_one_route_why(client, fetch):
     plan = create(client)
     with patch.object(weather, "get_series", side_effect=fake_series()):
         data = risk(client, plan["plan_id"]).json()
-    assert data["why"] == "Only one route was found."
+    assert data["rankings"]["strict"] == {"order": ["A"], "why": "Only one route was found."}
+    assert data["rankings"]["relaxed"] == data["rankings"]["strict"]
 
 
 def test_spacing_must_be_one_of_three(client, fetch):

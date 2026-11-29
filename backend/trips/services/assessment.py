@@ -56,11 +56,14 @@ def assess_plan(plan: Plan, interval_miles: int) -> dict:
     for r, cps in zip(plan.routes, per_route):
         results.append(_route(r, cps, readings[start:start + len(cps)], plan.load_lb))  # this route's share
         start += len(cps)
-    ranked = ranking.rank([score for _, score in results])
-    rank_of = {score.route_id: i + 1 for i, score in enumerate(ranked)}
+    scores = [score for _, score in results]
+    # Both rankings go out together, so switching between them in the browser asks for nothing.
+    rankings = {mode: ranking.rank(scores, relaxed=relaxed) for mode, relaxed in (("strict", False), ("relaxed", True))}
     return {
-        "routes": [{**body, "rank": rank_of[body["id"]]} for body, _ in results],
-        "recommended_route_id": ranked[0].route_id,
-        "travel_advised": ranked[0].miles[Level.NO_TRAVEL] == 0,
-        "why": ranking.explain(ranked),
+        "routes": [body for body, _ in results],
+        # the same in both rankings: neither ever puts a route with more No Travel miles first
+        "travel_advised": rankings["strict"][0].miles[Level.NO_TRAVEL] == 0,
+        "rankings": {mode: {"order": [s.route_id for s in ranked],
+                            "why": ranking.explain(ranked, relaxed=mode == "relaxed")}
+                     for mode, ranked in rankings.items()},
     }

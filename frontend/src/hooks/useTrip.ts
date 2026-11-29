@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useCallback, useEffect, useState } from 'react'
 import { ApiError, createPlan, getHeatmap, getRisk } from '../api/client'
-import type { Heatmap, Plan, Risk, TripInput } from '../api/types'
+import type { Heatmap, Plan, RankMode, Ranking, Risk, TripInput } from '../api/types'
 
 function defaultInterval(plan?: Plan): number {
   if (!plan || plan.allowed_intervals.includes(25)) return 25
@@ -19,6 +19,10 @@ export function useTrip(): {
   heatmapLoading: boolean
   interval: number
   setInterval(n: number): void
+  rankMode: RankMode
+  setRankMode(mode: RankMode): void
+  /** The ranking for the chosen mode, once the risk has arrived. */
+  ranking?: Ranking
   selectedId: string | null
   select(id: string): void
 } {
@@ -28,6 +32,7 @@ export function useTrip(): {
   const renewed = useMutation({ mutationFn: createPlan })
   const plan = renewed.data ?? created.data
   const [chosen, setChosen] = useState<number | null>(null)
+  const [rankMode, setRankMode] = useState<RankMode>('strict') // the brief's order unless the person switches
   // A pick holds for its plan across spacing changes; until there is one, the recommended route is selected.
   const [picked, setPicked] = useState<{ planId: string; id: string } | null>(null)
   const interval = plan && chosen !== null && plan.allowed_intervals.includes(chosen) ? chosen : defaultInterval(plan)
@@ -56,7 +61,8 @@ export function useTrip(): {
   }, [renewing, renewIdle, renew, created.variables])
 
   const pickHolds = picked !== null && picked.planId === plan?.plan_id && plan.routes.some((r) => r.id === picked.id)
-  const selectedId = pickHolds ? picked.id : (risk.data?.recommended_route_id ?? null)
+  const ranking = risk.data?.rankings[rankMode]
+  const selectedId = pickHolds ? picked.id : (ranking?.order[0] ?? null)
   const planId = plan?.plan_id
   const select = useCallback(
     (id: string) => {
@@ -81,6 +87,9 @@ export function useTrip(): {
     heatmapLoading: heatmap.isFetching || renewed.isPending,
     interval,
     setInterval: setChosen,
+    rankMode,
+    setRankMode,
+    ranking,
     selectedId,
     select,
   }

@@ -16,7 +16,7 @@ test('formatInZone shows the time in the given zone', () => {
 })
 
 const route = (no_travel: number, severe: number, high: number, average_risk: number): RouteRisk => ({
-  id: 'A', checkpoints: [], stretches: [], rank: 1, average_risk,
+  id: 'A', checkpoints: [], stretches: [], average_risk,
   miles_by_level: { low: 100, moderate: 0, high, severe, no_travel },
 })
 

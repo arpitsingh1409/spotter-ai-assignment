@@ -201,11 +201,11 @@ For each route: every checkpoint with its weather and risk, the route summary, a
       "level": "high", "reason": "Wind gusts 38 mph" } ],
     "stretches": [ {"from_mile": 0, "to_mile": 12.5, "level": "low"}, "..." ],
     "miles_by_level": {"low": 800, "moderate": 150, "high": 54.2, "severe": 0, "no_travel": 0},
-    "average_risk": 0.26,
-    "rank": 1 } ],
-  "recommended_route_id": "A",
+    "average_risk": 0.26 } ],
   "travel_advised": true,
-  "why": "Fewest High miles: 54 versus 120 on Route B." }
+  "rankings": {
+    "strict":  { "order": ["A", "B", "C"], "why": "Fewest High miles: 54 versus 120 on Route B." },
+    "relaxed": { "order": ["A", "B", "C"], "why": "Fewest High miles: 54 versus 120 on Route B." } } }
 ```
 All routes are scored together so the ranking happens on the server. This request fetches the weather for the checkpoints.
 
@@ -300,6 +300,8 @@ Items 2 to 5 are the brief's list. Item 1 is added because the brief defines a N
 If even the top route has No Travel miles, `travel_advised` is false and the UI shows "Travel not advised at this departure time" above the ranking, which is still shown.
 
 `why` is one sentence built from the first rule that separated the winner from the runner-up.
+
+**Two rankings (added 2026-11-29).** The order above, followed exactly, is the *strict* ranking and the default. It can recommend a much slower route for a small difference in average risk. The *relaxed* ranking is the same except at step 4: among routes with the same No Travel, Severe and High miles, those whose average risk is within 0.10 of the calmest one count as equal, and the fastest of them wins. This repeats for second and third place. Steps 1 to 3 are never relaxed. The `/risk` answer carries both (`rankings.strict` and `rankings.relaxed`, each an `order` of route ids and a `why`), so the page switches between them without a request. When relaxed picks a faster route with a close average, its sentence reads "Average risk is close (0.10 versus 0.04 on Route B), and this route is 2h 19m faster."
 
 ## 9. The corridor grid and the weather colours
 

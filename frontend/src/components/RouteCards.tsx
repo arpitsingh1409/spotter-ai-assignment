@@ -1,4 +1,4 @@
-import type { Plan, Risk, RouteRisk } from '../api/types'
+import type { Plan, Ranking, Risk, RouteRisk } from '../api/types'
 import { LEVELS, LEVEL_LABEL, levelColor } from '../lib/colors'
 import { formatDuration, formatInZone, formatMiles, riskSummary } from '../lib/format'
 import type { Theme } from '../lib/theme'
@@ -6,6 +6,8 @@ import type { Theme } from '../lib/theme'
 interface Props {
   plan: Plan
   risk?: Risk
+  /** The order to show the routes in; the first is the recommended one. */
+  ranking?: Ranking
   selectedId: string | null
   onSelect(id: string): void
   theme: Theme
@@ -43,9 +45,10 @@ export function RouteCardsPlaceholder() {
   )
 }
 
-export default function RouteCards({ plan, risk, selectedId, onSelect, theme }: Props) {
+export default function RouteCards({ plan, risk, ranking, selectedId, onSelect, theme }: Props) {
   const riskOf = (id: string) => risk?.routes.find((x) => x.id === id)
-  const routes = risk ? [...plan.routes].sort((a, b) => (riskOf(a.id)?.rank ?? 0) - (riskOf(b.id)?.rank ?? 0)) : plan.routes
+  const rankOf = (id: string) => (ranking ? ranking.order.indexOf(id) + 1 : 0)
+  const routes = ranking ? [...plan.routes].sort((a, b) => rankOf(a.id) - rankOf(b.id)) : plan.routes
   return (
     <section aria-label="Routes" className="space-y-2">
       {plan.note && <p className="rounded-md border border-line bg-card px-3 py-2 text-small text-muted">{plan.note}</p>}
@@ -53,7 +56,7 @@ export default function RouteCards({ plan, risk, selectedId, onSelect, theme }: 
         {routes.map((r) => {
           const selected = r.id === selectedId
           const routeRisk = riskOf(r.id)
-          const recommended = r.id === risk?.recommended_route_id
+          const recommended = r.id === ranking?.order[0]
           return (
             <li key={r.id}>
               <button
@@ -66,14 +69,14 @@ export default function RouteCards({ plan, risk, selectedId, onSelect, theme }: 
               >
                 <div className="flex items-center justify-between gap-3">
                   <span className="flex items-center gap-2 text-body font-semibold">
-                    {routeRisk && (
+                    {ranking && (
                       <span
                         className={`grid size-[22px] place-items-center rounded-md text-small tabular-nums ${
                           recommended ? 'bg-accent text-on-accent' : 'bg-paper text-muted'
                         }`}
                       >
                         <span className="sr-only">Rank </span>
-                        {routeRisk.rank}
+                        {rankOf(r.id)}
                       </span>
                     )}
                     Route {r.id}
@@ -97,7 +100,7 @@ export default function RouteCards({ plan, risk, selectedId, onSelect, theme }: 
                 ) : (
                   <div className="mt-1.5 h-[19px] w-3/4 rounded bg-line" />
                 )}
-                {recommended && <p className="mt-2 border-t border-line pt-2 text-small text-ink">{risk?.why}</p>}
+                {recommended && <p className="mt-2 border-t border-line pt-2 text-small text-ink">{ranking?.why}</p>}
               </button>
             </li>
           )

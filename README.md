@@ -48,6 +48,8 @@ Each checkpoint gets the worst of its wind, rain and snow levels. Wind is the hi
 
 **Ranking**, in order: fewest No Travel miles, fewest Severe miles, fewest High miles, lowest average risk, shortest driving time. The recommended card says which rule decided it.
 
+**Two ranking modes.** *Strict*, the default, follows that order exactly, so a slower route can win on a tiny difference in average risk. *Relaxed* counts average risks within 0.10 of the calmest route as equal, and the fastest of those wins. No Travel, Severe and High miles are never relaxed. The server sends both rankings in one answer, so the switch is instant.
+
 The rules live in `backend/trips/services/risk.py` and `ranking.py`, with a test on each side of every boundary.
 
 ## Tech
@@ -56,11 +58,11 @@ The rules live in `backend/trips/services/risk.py` and `ranking.py`, with a test
 |---|---|---|
 | API | Django, Django REST Framework | Four endpoints. Checks every input and answers each failure with one plain sentence. |
 | Storage | No database, Django's in-memory cache | Plans and weather answers only need to live for an hour. |
-| Page | React, TypeScript, Vite | The form, route cards and slider. |
+| Page | React, TypeScript, Vite | The form with its calendar, the route cards and the slider. |
 | Map | MapLibre GL JS | Draws the routes, checkpoint dots, labels, truck markers and the weather picture. |
 | Requests | TanStack Query | Loading and error states. A spacing already seen is answered from memory. |
 | Styling | Tailwind CSS | Light and dark themes from one set of colour variables. |
-| Tests | pytest, Vitest | 188 backend and 29 frontend tests. None calls an outside service. |
+| Tests | pytest, Vitest | 199 backend and 32 frontend tests. None calls an outside service. |
 | Hosting | Docker, Google Cloud Run | One container serves the page and the API. One always-on instance with its own outgoing address, so the weather allowance is not shared. |
 
 **Speed**, measured on Denver to Chicago: routes in 4 to 5 seconds (waiting for TomTom), risk in about half a second, the weather picture in about 1.3 seconds, and the slider with no request at all.

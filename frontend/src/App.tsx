@@ -4,6 +4,7 @@ import ForecastSlider from './components/ForecastSlider'
 import IntervalPicker from './components/IntervalPicker'
 import Legend from './components/Legend'
 import MapView from './components/MapView'
+import RankingPicker from './components/RankingPicker'
 import RouteCards, { RouteCardsPlaceholder } from './components/RouteCards'
 import ThemeSwitch from './components/ThemeSwitch'
 import TripForm from './components/TripForm'
@@ -14,7 +15,7 @@ import { levelColor } from './lib/colors'
 export default function App() {
   const trip = useTrip()
   const { submit, plan, planLoading, error, risk, riskLoading, heatmap, heatmapLoading } = trip
-  const { interval, setInterval, selectedId, select } = trip
+  const { interval, setInterval, rankMode, setRankMode, ranking, selectedId, select } = trip
   const { theme, toggle } = useTheme()
   const shown = planLoading ? undefined : plan
   const [hour, setHour] = useState(0) // hours after the departure hour
@@ -43,12 +44,15 @@ export default function App() {
           {planLoading && <RouteCardsPlaceholder />}
           {shown && (
             <>
-              <IntervalPicker value={interval} allowed={shown.allowed_intervals} onChange={setInterval} />
+              <div className="flex flex-wrap items-start gap-x-6 gap-y-3">
+                <IntervalPicker value={interval} allowed={shown.allowed_intervals} onChange={setInterval} />
+                <RankingPicker value={rankMode} onChange={setRankMode} />
+              </div>
               {riskLoading && <p className="text-small text-muted">Checking the weather along each route.</p>}
               {risk && !risk.travel_advised && (
                 <Banner message="Travel not advised at this departure time" color={levelColor('no_travel', theme)} />
               )}
-              <RouteCards plan={shown} risk={risk} selectedId={selectedId} onSelect={select} theme={theme} />
+              <RouteCards plan={shown} risk={risk} ranking={ranking} selectedId={selectedId} onSelect={select} theme={theme} />
             </>
           )}
         </div>
