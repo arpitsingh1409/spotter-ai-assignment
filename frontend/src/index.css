@@ -24,6 +24,15 @@
   --color-accent: #1d5bd6;
   --color-accent-soft: #e3ebfb;
   --color-on-accent: #ffffff;
+
+  /* The calendar pop-up eases in. The reduced-motion rule at the end of this file switches it off. */
+  --animate-pop-in: pop-in 120ms ease-out;
+  @keyframes pop-in {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+  }
 }
 
 /* Dark theme: dark neutral surfaces, cards a step lighter, softened text, a lighter accent. */

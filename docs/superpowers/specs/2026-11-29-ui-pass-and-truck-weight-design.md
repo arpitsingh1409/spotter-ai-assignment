@@ -24,7 +24,7 @@ The brief gives 40% to "UI, map and heatmap smoothness and performance". The app
 - Visible focus on every control; nothing moves for people who ask for reduced motion.
 
 **3. The departure clock, said on screen**
-Under the Leave boxes (a day list and a time list): "Origin's local time, like all times on this page. Prefilled with the next full hour, US Eastern."
+The Leave box opens a calendar with the time under it; only days the server accepts can be picked. Under the box: "Origin's local time, like all times on this page. Prefilled with the next full hour, US Eastern."
 
 **4. The truck's weight, shown and adjustable**
 - The brief's three inputs stay. A fourth box, "Empty truck and trailer", is pre-filled with 35,000 lb and may be changed.
