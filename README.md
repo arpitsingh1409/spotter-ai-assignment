@@ -2,7 +2,7 @@
 
 A React + Django web app that helps a truck driver choose the safest of three routes. You enter where you start, where you are going, when you leave and how heavy the load is. The app finds three truck routes, checks the weather forecast at points along each route for the hour the truck will reach them, scores each point with the risk and load rules from the brief, and recommends one route. The map shows every route coloured by risk, a dot at each checkpoint, a summary label on each route, and a weather picture over the trip corridor that you can move through the 48 hours after departure with a slider. The page has a light and a dark theme: it follows your device until you use the switch at the top of the panel.
 
-Live demo: https://truck-weather-494647879892.us-central1.run.app
+Live demo: https://spotter.arpit-singh.com (the same app is also at https://truck-weather-494647879892.us-central1.run.app)
 
 ## Quick start
 
