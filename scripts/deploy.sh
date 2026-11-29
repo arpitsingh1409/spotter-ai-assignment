@@ -25,7 +25,15 @@
 # Confirm that by sending a request with a made-up X-Forwarded-For header 70 times; it must
 # still get rate limited. If not, the number of proxies is wrong.
 #
+# Your own web address (optional): set DOMAIN. Prove once that the base domain is yours:
+#   gcloud domains verify example.com
+# The script then points the address at the service and prints the DNS record to add at your
+# DNS provider. On Cloudflare add it as "DNS only" (grey cloud), so Google can issue the
+# certificate; that usually takes about 15 minutes. Cloud Run's domain mapping is a preview
+# feature: fine for a demo; for production Google suggests a load balancer instead.
+#
 # Usage: scripts/deploy.sh [PROJECT_ID]   (defaults to the project set in gcloud config)
+#        DOMAIN=app.example.com scripts/deploy.sh [PROJECT_ID]
 set -euo pipefail
 
 PROJECT="${1:-$(gcloud config get-value project 2>/dev/null)}"
@@ -58,11 +66,23 @@ for SECRET in tomtom-api-key django-secret-key; do
     --role=roles/secretmanager.secretAccessor $G >/dev/null
 done
 
+# Django answers only for the host names listed here. The value has a comma in it, so the
+# env vars below are separated with "@" instead (gcloud's ^@^ prefix says so).
+HOSTS=".run.app${DOMAIN:+,$DOMAIN}"
+
 # One instance only: plans live in that process's memory.
 gcloud run deploy $SERVICE --source . --region=$REGION $G \
   --min-instances 1 --max-instances 1 --memory 1Gi --allow-unauthenticated \
   --network=$NET --subnet=$SUBNET --vpc-egress all-traffic \
   --set-secrets TOMTOM_API_KEY=tomtom-api-key:latest,DJANGO_SECRET_KEY=django-secret-key:latest \
-  --set-env-vars DJANGO_DEBUG=0,DJANGO_ALLOWED_HOSTS=.run.app,DJANGO_NUM_PROXIES=1
+  --set-env-vars "^@^DJANGO_DEBUG=0@DJANGO_ALLOWED_HOSTS=$HOSTS@DJANGO_NUM_PROXIES=1"
 
 echo "Outgoing address: $(gcloud compute addresses describe $ADDR --region=$REGION $G --format='value(address)')"
+
+if [ -n "${DOMAIN:-}" ]; then
+  gcloud beta run domain-mappings describe --domain "$DOMAIN" --region=$REGION $G >/dev/null 2>&1 ||
+    gcloud beta run domain-mappings create --service $SERVICE --domain "$DOMAIN" --region=$REGION $G
+  echo "DNS record to add for $DOMAIN:"
+  gcloud beta run domain-mappings describe --domain "$DOMAIN" --region=$REGION $G \
+    --format='value(status.resourceRecords)'
+fi

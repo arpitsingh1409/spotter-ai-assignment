@@ -43,7 +43,7 @@ docker run --rm -p 8080:8080 \
 
 Open http://localhost:8080. Inside the container Django runs with debug off, under gunicorn (a production web server) with one process and eight threads.
 
-**How it is deployed.** `scripts/deploy.sh` sets the container up on Google Cloud Run: exactly one instance that is always running (so there is no slow first load), and a fixed outgoing internet address of its own (so no other customer's traffic counts against the weather service's free allowance, which is counted per address). The TomTom key and Django's secret key come from Google's secret store. Read the comments at the top of the script before running it.
+**How it is deployed.** `scripts/deploy.sh` sets the container up on Google Cloud Run: exactly one instance that is always running (so there is no slow first load), and a fixed outgoing internet address of its own (so no other customer's traffic counts against the weather service's free allowance, which is counted per address). The TomTom key and Django's secret key come from Google's secret store. Run as `DOMAIN=app.example.com scripts/deploy.sh`, it also points your own web address at the service and prints the DNS record to add. Read the comments at the top of the script before running it.
 
 ## The API
 
@@ -264,7 +264,7 @@ The container image is about 190 MB. The page's main script is about 380 KB when
 ## Tests
 
 ```bash
-cd backend && .venv/bin/pytest -q        # 181 tests
+cd backend && .venv/bin/pytest -q        # 182 tests
 cd frontend && npm test                  # 24 tests
 cd frontend && npm run build             # type-checks, then builds
 ```
@@ -279,7 +279,7 @@ The backend tests cover:
 - TomTom: reading routes and running totals, the detour fallback, dropping detours that repeat a route, no route found, suggestions, and the copyright caption.
 - Plans: the departure window, the empty-truck weight (left out, changed, out of range) and the 80,000 lb cap, the checkpoint limit, unknown (or expired) plans. Two plans that differ only in the empty truck's weight get the same risk levels and ranking.
 - The weather grid and pictures: only squares near the routes are kept, squares grow to fit the cap, and the load rules reach the picture.
-- Every endpoint end to end, including each error and its status.
+- Every endpoint end to end, including each error and its status, and a request for a host name the server does not serve being refused.
 
 The frontend tests cover the small pure helpers: painting an hour's picture, the truck's position at an hour, cutting a line at a mile, the default departure time, the number formats, the whole-truck sentence, which theme to start in, and the request client's error handling.
 

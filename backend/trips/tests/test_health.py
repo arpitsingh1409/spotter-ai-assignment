@@ -36,3 +36,8 @@ def test_num_proxies_reads_the_environment():
     from config.settings import num_proxies
     assert num_proxies(None) is None and num_proxies("") is None
     assert num_proxies("1") == 1 and num_proxies("0") == 0
+
+
+def test_a_request_for_an_unknown_host_name_is_refused(client):
+    assert client.get("/api/health", HTTP_HOST="evil.example.com").status_code == 400
+    assert client.get("/api/health", HTTP_HOST="localhost").status_code == 200
