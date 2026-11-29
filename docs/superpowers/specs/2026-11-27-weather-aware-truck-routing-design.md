@@ -228,7 +228,7 @@ Every error is `{ "error": "plain-language message" }` with a fitting status: 40
 ### Input rules
 - `depart_at`: clock time at the origin. Not more than an hour in the past, and at most 13 days ahead (so a 2-day trip still fits inside the 16-day forecast). If any checkpoint falls outside the forecast, the request is rejected with a clear message.
 - `load_lb`: the cargo weight, 0 to 80,000. Zero means an empty trailer.
-- `interval_miles`: 10, 25 or 50. If the three routes together would need more than 350 checkpoints (a setting), the request is refused with: "10-mile spacing needs more weather lookups than the free weather service allows for a trip this long. Choose 25 or 50 miles." The UI greys out that choice and says why. At 25 miles this covers any trip in the US; at 10 miles, routes up to roughly 1,100 miles.
+- `interval_miles`: 10, 25 or 50. If the three routes together would need more than 380 checkpoints (a setting), the request is refused with: "10-mile spacing needs more weather lookups than the free weather service allows for a trip this long. Choose 25 or 50 miles." The UI greys out that choice and says why. At 25 miles this covers any trip in the US; at 10 miles, routes up to roughly 1,100 miles.
 - Each public address is limited to a modest number of requests per minute, to protect the free allowances.
 
 ## 8. The logic (the scored 40%)
@@ -260,7 +260,7 @@ If a value is missing, the request fails with a clear message. It is never treat
 Each lookup counts against the free allowance (section 4), so:
 - A checkpoint shared by two routes (same spot) is looked up once.
 - What a plan has already fetched is kept with the plan. Going from 25 to 50 miles needs nothing new, because every 50-mile checkpoint is also a 25-mile one.
-- The 350-checkpoint limit in the input rules keeps one plan inside the per-minute allowance.
+- The 380-checkpoint limit in the input rules keeps one plan inside the per-minute allowance.
 
 ### 8.4 Risk level at a checkpoint
 Wind uses the higher of wind speed and gusts.
@@ -310,7 +310,7 @@ If even the top route has No Travel miles, `travel_advised` is false and the UI 
 4. Download the hourly forecast for every kept square in one request, from the departure hour to 48 hours on. Keep it with the plan.
 5. Run each square for each of the 49 hours through the same risk function as the checkpoints, so one set of rules colours both.
 
-Why these caps: Open-Meteo allows 600 positions a minute and 10,000 a day. A plan uses at most 350 checkpoint lookups plus 200 squares, so even the largest plan fits inside one minute. A typical plan (1,000 miles at 25-mile spacing) uses about 320, which allows about 30 new plans a day. Running the same plan again costs nothing.
+Why these caps: Open-Meteo allows 600 positions a minute and 10,000 a day. A plan uses at most 380 checkpoint lookups plus 200 squares, so even the largest plan fits inside one minute. A typical plan (1,000 miles at 25-mile spacing) uses about 320, which allows about 30 new plans a day. Running the same plan again costs nothing.
 
 The squares are about 10 miles wide on short trips and grow on long ones. Measured on Denver to Chicago, where the three routes spread from Kansas to Minnesota: 179 squares, each about 38 miles wide. The README says so.
 
@@ -383,7 +383,7 @@ docs/        the design and the build plan
 - Ranking: each rule deciding in turn; a tie falling through to driving time; all routes having No Travel miles.
 - Corridor grid: only squares near the route are kept; the cap makes squares bigger.
 - Plans: an expired or unknown plan answers 404; asking for the same risk twice fetches weather once; going from 25 to 50 miles fetches nothing.
-- The checkpoint limit: a plan needing more than 350 checkpoints is refused with the plain message.
+- The checkpoint limit: a plan needing more than 380 checkpoints is refused with the plain message.
 - Each API request with TomTom and Open-Meteo replaced by canned answers, including their failures and a used-up allowance.
 - Frontend: type-checking, plus small tests for the two pure helpers (painting a frame, truck position at an hour).
 
@@ -415,7 +415,7 @@ The brief's risk table, load rules and four ranking preferences are used exactly
 5. Each checkpoint speaks for the road halfway to its neighbours (section 8.5).
 6. Slider hours count from departure, and a truck marker moves with the slider.
 7. The weather colours show the combined risk level, not raw wind or rain.
-8. Three routes needing more than 350 checkpoints in total are refused at that spacing with a plain message, because the free weather service counts every position (input rules, section 8.3).
+8. Three routes needing more than 380 checkpoints in total are refused at that spacing with a plain message, because the free weather service counts every position (input rules, section 8.3).
 9. The server keeps each plan in memory for an hour (section 7).
 10. "Load weight" means cargo. TomTom is sent cargo + 35,000 lb, capped at 80,000 lb.
 11. The departure time is clock time at the origin, and all times are shown in origin time.

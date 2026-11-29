@@ -115,7 +115,7 @@ def test_allowed_intervals_follow_the_checkpoint_limit(outside_world, settings):
     plan = plans.create_plan(DENVER, CHICAGO, "2026-11-28T08:00", 38000)
     settings.MAX_CHECKPOINTS = 12
     assert plans.allowed_intervals(plan) == [50]
-    settings.MAX_CHECKPOINTS = 350
+    settings.MAX_CHECKPOINTS = 380
     assert plans.allowed_intervals(plan) == [10, 25, 50]
 
 

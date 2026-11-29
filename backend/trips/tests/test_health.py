@@ -21,7 +21,7 @@ def test_too_many_requests_is_a_plain_sentence():
     assert r.status_code == 429 and r.data == {"error": "Too many requests. Please wait a moment and try again."}
 
 def test_settings_carry_the_spec_values(settings):
-    assert (settings.MAX_CHECKPOINTS, settings.MAX_GRID_CELLS, settings.PLAN_TTL_SECONDS) == (350, 200, 3600)
+    assert (settings.MAX_CHECKPOINTS, settings.MAX_GRID_CELLS, settings.PLAN_TTL_SECONDS) == (380, 200, 3600)
 
 def test_production_refuses_to_start_without_a_secret_key():
     import pytest
