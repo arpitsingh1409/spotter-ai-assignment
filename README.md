@@ -1,8 +1,6 @@
 # Weather-aware truck routing
 
-A React + Django web app that helps a truck driver choose the safest of three routes. You enter where you start, where you are going, when you leave and how heavy the load is. The app finds three truck routes, checks the weather forecast at points along each route for the hour the truck will reach them, scores each point with the risk and load rules from the brief, and recommends one route. The map shows every route coloured by risk, a dot at each checkpoint, a summary label on each route, and a weather picture over the trip corridor that you can move through the 48 hours after departure with a slider.
-
-![Denver to Chicago: three routes coloured by risk, the weather picture over the corridor, and Route A recommended](docs/screenshot.jpg)
+A React + Django web app that helps a truck driver choose the safest of three routes. You enter where you start, where you are going, when you leave and how heavy the load is. The app finds three truck routes, checks the weather forecast at points along each route for the hour the truck will reach them, scores each point with the risk and load rules from the brief, and recommends one route. The map shows every route coloured by risk, a dot at each checkpoint, a summary label on each route, and a weather picture over the trip corridor that you can move through the 48 hours after departure with a slider. The page has a light and a dark theme: it follows your device until you use the switch at the top of the panel.
 
 Live demo: _added once hosted_
 
@@ -66,13 +64,14 @@ Up to 5 US places for a partly typed address, from TomTom's search. Needs 3 to 1
 
 ### `POST /api/plans`
 
-Finds up to three truck routes. `depart_at` is the clock time at the origin. `load_lb` is the cargo weight, 0 to 80,000.
+Finds up to three truck routes. `depart_at` is the clock time at the origin. `load_lb` is the cargo weight, 0 to 80,000. `truck_lb` is the weight of the empty truck and trailer, 0 to 80,000; it may be left out, and the server then uses 35,000.
 
 ```json
 {"origin": {"lat": 39.738453, "lon": -104.984853},
  "destination": {"lat": 41.8781, "lon": -87.6298},
  "depart_at": "2026-11-27T03:15",
- "load_lb": 38000}
+ "load_lb": 38000,
+ "truck_lb": 35000}
 ```
 
 Answer (trimmed; route values from the Denver to Chicago run, rounded):
@@ -88,12 +87,16 @@ Answer (trimmed; route values from the Denver to Chicago run, rounded):
              "geometry": [[-104.98485, 39.73845], ...],
              "geometry_miles": [0.0, 0.12, ...]},
             ...],
- "tomtom_credit": "<TomTom's copyright caption>"}
+ "tomtom_credit": "<TomTom's copyright caption>",
+ "empty_truck_lb": 35000,
+ "truck_weight_lb": 73000,
+ "truck_weight_capped": false}
 ```
 
 - `geometry` is the route line as `[lon, lat]` pairs, thinned to one point about every 0.1 mile. `geometry_miles` is the mile reached at each point, so the browser can cut the line at any mile.
 - `allowed_intervals` lists which of 10, 25 and 50 miles fit the checkpoint limit for this trip (see Limits). The browser greys out the rest.
 - `note` is a sentence when fewer than three routes were found, otherwise `null`.
+- `truck_weight_lb` is the whole truck's weight that TomTom was told: load plus empty truck, never more than 80,000 lb (the US legal limit). `truck_weight_capped` is `true` when that limit was applied. The risk rules never use this number; they use the load.
 
 ### `GET /api/plans/{plan_id}/risk?interval_miles=25`
 
@@ -142,7 +145,7 @@ The weather picture: a grid of squares over the corridor and a risk level for ea
 
 | The brief says | How the app does it |
 |---|---|
-| User enters origin and destination, departure date/time, load weight | Four inputs. From and To suggest US places as you type; a place counts only once picked from the list. The "Leave" time is clock time at the origin. |
+| User enters origin and destination, departure date/time, load weight | From, To, Leave and Load. From and To suggest US places as you type; a place counts only once picked from the list. The "Leave" time is clock time at the origin, and the panel says so under the box. One extra box, "Empty truck and trailer", starts at 35,000 lb; under it the panel shows the whole truck's weight, which is what the route service is told (see assumption 8). |
 | Generate 3 route options using a routing API | One TomTom truck-route request for the best route plus 2 alternatives, sent with the truck's weight and departure time. If fewer than 3 come back, the server asks for a route through a detour point on each side (see Assumptions). If there are still fewer, the app shows what it has and says so. |
 | Sample weather every 10 / 25 / 50 miles, using the truck's estimated arrival time at each checkpoint | You pick 10, 25 or 50 miles (25 to start). A checkpoint sits at the start, every interval, and the end. Each has its own arrival time, read from TomTom's running driving-time totals along the route. The forecast is looked up at that checkpoint's own position, for the hour nearest that arrival time. |
 | Calculate weather risk using the provided risk/load rules | The brief's table and three load rules, in one place on the server (`backend/trips/services/risk.py`), with a test on each side of every boundary. |
@@ -188,7 +191,7 @@ The three routes are then sorted by, in order:
 
 Items 2 to 5 are the brief's list in the brief's order. Item 1 is added because the brief defines a No Travel level but leaves it out of the ranking, and a route you should not drive must not win on a technicality. Miles are compared to one decimal place and average risk to two decimals, so tiny rounding differences can't decide the ranking. If even the top route has No Travel miles, a "Travel not advised at this departure time" banner appears above the cards; the ranking is still shown. The "why" sentence names the first rule that separated the winner from the runner-up.
 
-**A real example.** Denver, CO to Chicago, IL, leaving 3:15 AM Denver time on 27 Nov 2026, load 38,000 lb, 25-mile spacing (the screenshot above):
+**A real example.** Denver, CO to Chicago, IL, leaving 3:15 AM Denver time on 27 Nov 2026, load 38,000 lb, 25-mile spacing:
 
 | Route | Distance | Driving time | Weather | Rank |
 |---|---|---|---|---|
@@ -211,10 +214,10 @@ Where the brief is silent or can be read two ways, this is what the app does:
 5. Each checkpoint stands for the road halfway to its neighbours.
 6. Miles are compared and shown to one decimal place, average risk to two.
 7. When wind, snow and rain give the same level, the reason names wind first, then snow, then rain.
-8. "Load weight" means the cargo, not the whole truck. An empty tractor and trailer weigh about 35,000 lb, so a 30,000 lb rule on the whole truck would apply to every truck. The risk rules use the cargo as typed; TomTom is sent cargo + 35,000 lb, capped at 80,000 lb (the US legal limit), because it wants the whole vehicle's weight.
+8. "Load weight" means the cargo, not the whole truck. An empty tractor and trailer weigh about 35,000 lb, so a 30,000 lb rule on the whole truck would apply to every truck. The risk rules use the cargo as typed. TomTom, though, asks for the whole vehicle's weight, so it can pick roads a truck that heavy may use. It is sent the load plus the empty truck's weight, never more than 80,000 lb (the US legal limit). The empty truck's weight starts at 35,000 lb and can be changed in the "Empty truck and trailer" box. The panel shows the result under the boxes: "Whole truck: 73,000 lb (load plus empty truck)." or, when the limit applies, "Whole truck: 80,000 lb, the US legal limit."
 9. The load can be 0 (an empty trailer) to 80,000 lb.
 10. The "Leave" time is clock time at the origin, whoever is looking and wherever they are. The origin's time zone comes from Open-Meteo, and every time the app shows is in that zone, labelled (for example "MST").
-11. The "Leave" box starts at the next whole hour on the US Eastern clock. Eastern is the mainland US clock furthest ahead, so this time has not passed yet at any US origin.
+11. The "Leave" box starts at the next whole hour on the US Eastern clock. Eastern is the mainland US clock furthest ahead, so this time has not passed yet at any US origin. The panel says both things under the box: "Clock time at the origin. Starts at the next full hour on the US Eastern clock."
 12. A departure up to one hour in the past is accepted. TomTom is then asked about "now", while the arrival times still count from the typed departure. Departures more than 13 days ahead are refused, so a long trip still fits inside the 16-day forecast.
 13. Trips where a route needs more than 72 hours of driving are refused as too long to forecast.
 14. Rest breaks are not modelled: arrival times assume continuous driving. The panel says so under the cards.
@@ -230,7 +233,8 @@ Where the brief is silent or can be read two ways, this is what the app does:
 24. The server keeps each plan in memory for one hour. If a plan has expired, the browser quietly asks for it again once.
 25. Address suggestions are limited to the US, start after 3 letters and 300 ms without typing, and are remembered by the server for a day, to save lookups. The browser also keeps them in memory until the page is reloaded.
 26. The credit line in the panel uses TomTom's own copyright caption, from TomTom's copyright service, asked for once per server start.
-27. Services: TomTom for routes and address suggestions, Open-Meteo for weather, OpenFreeMap for the map background. Hosting: Google Cloud Run, one always-on instance with its own outgoing address, one container for both halves.
+27. The light and dark themes change colours only. The five risk colours stay green, yellow, orange, red and purple in both, slightly adjusted so they read on each map background. Changing the theme asks the server for nothing.
+28. Services: TomTom for routes and address suggestions, Open-Meteo for weather, OpenFreeMap for the map background (its light and dark styles). Hosting: Google Cloud Run, one always-on instance with its own outgoing address, one container for both halves.
 
 ## Limits
 
@@ -255,13 +259,13 @@ Measured on a laptop, Denver to Chicago:
 
 The slider is instant because the server sends all 49 hours at once, as one digit per square per hour (a small answer: 11 KB for 179 squares), and the browser paints one tiny picture per hour as soon as the answer arrives. Moving the slider only swaps which picture is stretched over the map and moves the truck markers; nothing is asked for or worked out again. Switching between 10, 25 and 50 miles asks only for the risk again, and a spacing already seen is answered from the browser's memory.
 
-The container image is about 190 MB. The page's main script is about 377 KB when compressed, as the server sends it.
+The container image is about 190 MB. The page's main script is about 380 KB when compressed, as the server sends it.
 
 ## Tests
 
 ```bash
-cd backend && .venv/bin/pytest -q        # 168 tests
-cd frontend && npm test                  # 20 tests
+cd backend && .venv/bin/pytest -q        # 181 tests
+cd frontend && npm test                  # 24 tests
 cd frontend && npm run build             # type-checks, then builds
 ```
 
@@ -273,11 +277,11 @@ The backend tests cover:
 - Checkpoints: placement at the start, every interval and the end; a route shorter than one interval; an exact multiple; arrival times across a clock change.
 - Weather: one request for all positions, rain plus showers, the nearest hour, a missing value being an error and never Low, nothing fetched twice, and a busy service.
 - TomTom: reading routes and running totals, the detour fallback, dropping detours that repeat a route, no route found, suggestions, and the copyright caption.
-- Plans: the departure window, the weight cap, the checkpoint limit, unknown (or expired) plans.
+- Plans: the departure window, the empty-truck weight (left out, changed, out of range) and the 80,000 lb cap, the checkpoint limit, unknown (or expired) plans. Two plans that differ only in the empty truck's weight get the same risk levels and ranking.
 - The weather grid and pictures: only squares near the routes are kept, squares grow to fit the cap, and the load rules reach the picture.
 - Every endpoint end to end, including each error and its status.
 
-The frontend tests cover the small pure helpers: painting an hour's picture, the truck's position at an hour, cutting a line at a mile, the default departure time, the number formats, and the request client's error handling.
+The frontend tests cover the small pure helpers: painting an hour's picture, the truck's position at an hour, cutting a line at a mile, the default departure time, the number formats, the whole-truck sentence, which theme to start in, and the request client's error handling.
 
 ## Project layout
 
@@ -300,17 +304,16 @@ backend/
   trips/tests/           backend tests
 frontend/
   src/App.tsx            the page: side panel, map, slider
-  src/hooks/useTrip.ts   the three requests and what is selected
-  src/components/        form, place input, spacing picker, route cards, slider, legend
+  src/hooks/             useTrip (the three requests and what is selected), useTheme (light or dark)
+  src/components/        form, place input, spacing picker, route cards, slider, legend, theme switch
   src/map/               map drawing: routes, checkpoints, labels, trucks, weather picture
   src/lib/               small pure helpers, with their tests
 Dockerfile               builds the React app, then serves it and the API from Django
 scripts/deploy.sh        sets up Google Cloud Run (one instance, fixed outgoing address)
 .env.example             the settings to copy into backend/.env
-docs/                    the screenshot and project notes
 ```
 
-Adding `?debug=grid` to the page address draws the outline of every weather square on the map. That is how the weather picture was checked to line up with the map ([screenshot](docs/superpowers/notes/weather-picture-alignment.jpg)).
+Adding `?debug=grid` to the page address draws the outline of every weather square on the map. That is how the weather picture was checked to line up with the map.
 
 ## Credits and licences
 
