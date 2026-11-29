@@ -1,8 +1,9 @@
 import { Marker, type Map } from 'maplibre-gl'
 import type { Plan, Risk } from '../api/types'
-import { LEVELS, LEVEL_COLOR, LEVEL_LABEL } from '../lib/colors'
+import { LEVELS, LEVEL_LABEL, levelColor } from '../lib/colors'
 import { formatDuration, formatMiles } from '../lib/format'
 import { pointAtMile } from '../lib/slice'
+import type { Theme } from '../lib/theme'
 
 // Three labels at most, so they are simply made again on every call.
 let markers: Marker[] = []
@@ -14,6 +15,7 @@ export function showLabels(
   risk: Risk | undefined,
   selectedId: string | null,
   onSelect: (id: string) => void,
+  theme: Theme,
 ): void {
   for (const m of markers) m.remove()
   markers = (plan?.routes ?? []).map((r) => {
@@ -24,13 +26,13 @@ export function showLabels(
     const selected = r.id === selectedId
     el.type = 'button'
     el.setAttribute('aria-pressed', String(selected))
-    el.className = `flex items-center gap-1.5 rounded-md border bg-card/95 px-2 py-1 text-[12px] leading-tight text-ink shadow-sm ${
+    el.className = `flex items-center gap-1.5 rounded-md border bg-card/95 px-2 py-1 text-tiny text-ink shadow-sm ${
       selected ? 'border-accent ring-1 ring-accent' : 'border-line hover:border-muted/60'
     }`
     if (worst) {
       const dot = document.createElement('span')
       dot.className = 'inline-block size-2.5 shrink-0 rounded-full'
-      dot.style.backgroundColor = LEVEL_COLOR[worst]
+      dot.style.backgroundColor = levelColor(worst, theme)
       el.append(dot)
     }
     const name = document.createElement('span')

@@ -3,14 +3,44 @@
 @theme {
   --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 
-  /* Neutral surface and one accent. */
-  --color-paper: #f4f5f3;
+  /* Type steps: tiny for map labels and the legend, small for labels and notes, body, title, and the big figure. */
+  --text-tiny: 12px;
+  --text-tiny--line-height: 1.35;
+  --text-small: 13px;
+  --text-small--line-height: 1.45;
+  --text-body: 15px;
+  --text-body--line-height: 1.45;
+  --text-title: 17px;
+  --text-title--line-height: 1.3;
+  --text-figure: 24px;
+  --text-figure--line-height: 1.15;
+
+  /* Light theme: cool neutral surfaces and one blue accent. Blue is not a risk colour, so it never reads as one. */
+  --color-paper: #eef1f4;
   --color-card: #ffffff;
-  --color-ink: #1b2129;
-  --color-muted: #5d6773;
-  --color-line: #d8dce0;
-  --color-accent: #2453c7;
-  --color-accent-soft: #e6ecfa;
+  --color-ink: #17202b;
+  --color-muted: #556170;
+  --color-line: #d5dbe2;
+  --color-accent: #1d5bd6;
+  --color-accent-soft: #e3ebfb;
+  --color-on-accent: #ffffff;
+}
+
+/* Dark theme: dark neutral surfaces, cards a step lighter, softened text, a lighter accent. */
+[data-theme='dark'] {
+  color-scheme: dark;
+  --color-paper: #13181e;
+  --color-card: #1b222b;
+  --color-ink: #e4e9ef;
+  --color-muted: #98a4b2;
+  --color-line: #2d3743;
+  --color-accent: #7aa7ff;
+  --color-accent-soft: #1f2d47;
+  --color-on-accent: #0f1723;
+}
+
+[data-theme='light'] {
+  color-scheme: light;
 }
 
 html,
@@ -20,12 +50,61 @@ body,
 }
 
 body {
-  @apply bg-paper font-sans text-ink antialiased;
-  font-size: 15px;
-  line-height: 1.45;
+  @apply bg-paper font-sans text-body text-ink antialiased;
 }
 
 :focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
+}
+
+/* The map's own boxes and credit follow the theme. Prefixed with the map's class to win over maplibre-gl.css, which loads later. */
+.maplibregl-map .maplibregl-popup-content {
+  background: var(--color-card);
+  color: var(--color-ink);
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
+  padding: 12px 14px;
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--color-ink) 14%, transparent);
+}
+.maplibregl-map .maplibregl-popup-anchor-top .maplibregl-popup-tip,
+.maplibregl-map .maplibregl-popup-anchor-top-left .maplibregl-popup-tip,
+.maplibregl-map .maplibregl-popup-anchor-top-right .maplibregl-popup-tip {
+  border-bottom-color: var(--color-card);
+}
+.maplibregl-map .maplibregl-popup-anchor-bottom .maplibregl-popup-tip,
+.maplibregl-map .maplibregl-popup-anchor-bottom-left .maplibregl-popup-tip,
+.maplibregl-map .maplibregl-popup-anchor-bottom-right .maplibregl-popup-tip {
+  border-top-color: var(--color-card);
+}
+.maplibregl-map .maplibregl-popup-anchor-left .maplibregl-popup-tip {
+  border-right-color: var(--color-card);
+}
+.maplibregl-map .maplibregl-popup-anchor-right .maplibregl-popup-tip {
+  border-left-color: var(--color-card);
+}
+.maplibregl-map .maplibregl-popup-close-button {
+  color: var(--color-muted);
+  font-size: 18px;
+  padding: 0 6px;
+}
+.maplibregl-map .maplibregl-ctrl.maplibregl-ctrl-attrib {
+  background: color-mix(in srgb, var(--color-card) 80%, transparent);
+  color: var(--color-muted);
+}
+.maplibregl-map .maplibregl-ctrl-attrib a {
+  color: var(--color-muted);
+}
+[data-theme='dark'] .maplibregl-map .maplibregl-ctrl-attrib-button {
+  filter: invert(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition-duration: 0s !important;
+    scroll-behavior: auto !important;
+  }
 }

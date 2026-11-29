@@ -27,7 +27,7 @@ export function suggestPlaces(q: string, signal?: AbortSignal): Promise<Place[]>
   return request(`/api/places?q=${encodeURIComponent(q)}`, { signal })
 }
 
-export function createPlan({ origin, destination, depart_at, load_lb }: TripInput): Promise<Plan> {
+export function createPlan({ origin, destination, depart_at, load_lb, truck_lb }: TripInput): Promise<Plan> {
   return request('/api/plans', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -36,6 +36,7 @@ export function createPlan({ origin, destination, depart_at, load_lb }: TripInpu
       destination: { lat: destination.lat, lon: destination.lon },
       depart_at,
       load_lb,
+      truck_lb,
     }),
   })
 }

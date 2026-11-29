@@ -1,37 +1,41 @@
 import type { FeatureCollection } from 'geojson'
 import type { GeoJSONSource, ImageSource, Map } from 'maplibre-gl'
 import type { Heatmap } from '../api/types'
-import { LEVELS, LEVEL_COLOR } from '../lib/colors'
+import { LEVELS, levelColor, MAP_INK } from '../lib/colors'
 import { paintFrame, type Rgba } from '../lib/frames'
+import type { Theme } from '../lib/theme'
 
 const SOURCE = 'heatmap'
 const LAYER = 'heatmap-picture'
 const GRID = 'heatmap-grid'
 
 // How see-through each level is (0 to 255): low is a faint tint that shows the corridor, worse levels are stronger.
-const ALPHA = [45, 105, 130, 150, 165]
-const PALETTE: Rgba[] = LEVELS.map((level, i) => {
-  const hex = LEVEL_COLOR[level]
-  return [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)).concat(ALPHA[i]) as Rgba
-})
+// Colour stands out more on the dark map, so the dark tint is a little lighter for the stronger levels.
+const ALPHA: Record<Theme, number[]> = { light: [45, 105, 130, 150, 165], dark: [50, 95, 115, 130, 145] }
+const palette = (theme: Theme): Rgba[] =>
+  LEVELS.map((level, i) => {
+    const hex = levelColor(level, theme)
+    return [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)).concat(ALPHA[theme][i]) as Rgba
+  })
 
-// All 49 pictures, painted once per answer; the answer object itself is the key, so a new plan gets new pictures.
-const painted = new WeakMap<Heatmap, ImageData[]>()
+// All 49 pictures, painted once per answer and theme. The answer object is the key, so a new plan gets new pictures,
+// and a theme change repaints from the answer already held, without asking the server again.
+const painted = new WeakMap<Heatmap, Partial<Record<Theme, ImageData[]>>>()
 
-function pictures(h: Heatmap): ImageData[] {
-  let all = painted.get(h)
-  if (!all) {
-    all = h.frames.map((frame) => new ImageData(paintFrame(h.cols, h.rows, h.cells, frame, PALETTE), h.cols, h.rows))
-    painted.set(h, all)
-  }
-  return all
+function pictures(h: Heatmap, theme: Theme): ImageData[] {
+  const byTheme = painted.get(h) ?? {}
+  painted.set(h, byTheme)
+  const colours = palette(theme)
+  return (byTheme[theme] ??= h.frames.map(
+    (frame) => new ImageData(paintFrame(h.cols, h.rows, h.cells, frame, colours), h.cols, h.rows),
+  ))
 }
 
 /**
  * Shows the weather picture for `hour` over the corridor, under the route lines. Swapping the hour hands the map a
  * picture that is already painted, so it makes no request; a fade time of 0 stops it flashing between pictures.
  */
-export function showHeatmap(map: Map, heatmap: Heatmap | undefined, hour: number): void {
+export function showHeatmap(map: Map, heatmap: Heatmap | undefined, hour: number, theme: Theme): void {
   if (map.getLayer(GRID)) map.getSource<GeoJSONSource>(GRID)!.setData(gridOutlines(heatmap))
   if (!heatmap) {
     // Fades the old plan's picture out; the next plan's picture replaces it.
@@ -52,7 +56,8 @@ export function showHeatmap(map: Map, heatmap: Heatmap | undefined, hour: number
         source: SOURCE,
         paint: {
           'raster-opacity': 0,
-          'raster-opacity-transition': { duration: 400, delay: 0 },
+          // The picture fades in, unless the person has asked for less motion.
+          'raster-opacity-transition': { duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 400, delay: 0 },
           'raster-fade-duration': 0,
           'raster-resampling': 'linear',
         },
@@ -61,10 +66,10 @@ export function showHeatmap(map: Map, heatmap: Heatmap | undefined, hour: number
     )
     if (new URLSearchParams(location.search).get('debug') === 'grid') {
       map.addSource(GRID, { type: 'geojson', data: gridOutlines(heatmap) })
-      map.addLayer({ id: GRID, type: 'line', source: GRID, paint: { 'line-color': '#1b2129', 'line-width': 1 } }, under)
+      map.addLayer({ id: GRID, type: 'line', source: GRID, paint: { 'line-color': MAP_INK[theme].truck, 'line-width': 1 } }, under)
     }
   }
-  map.getSource<ImageSource>(SOURCE)!.updateImage({ image: pictures(heatmap)[hour], coordinates })
+  map.getSource<ImageSource>(SOURCE)!.updateImage({ image: pictures(heatmap, theme)[hour], coordinates })
   map.setPaintProperty(LAYER, 'raster-opacity', 1)
 }
 

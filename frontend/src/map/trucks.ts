@@ -1,8 +1,9 @@
 import type { FeatureCollection } from 'geojson'
 import type { GeoJSONSource, Map } from 'maplibre-gl'
 import type { Plan, Risk } from '../api/types'
-import { ROUTE_CASING } from '../lib/colors'
+import { MAP_INK } from '../lib/colors'
 import { pointAtMile } from '../lib/slice'
+import type { Theme } from '../lib/theme'
 import { mileAtTime } from '../lib/truck'
 
 const SOURCE = 'trucks'
@@ -12,7 +13,7 @@ const SOURCE = 'trucks'
  * route has arrived, and none at all when `timeMs` is null. Kept in a map layer, so the map itself holds them and a
  * new plan simply replaces them. Safe to call repeatedly.
  */
-export function showTrucks(map: Map, plan: Plan | undefined, risk: Risk | undefined, timeMs: number | null): void {
+export function showTrucks(map: Map, plan: Plan | undefined, risk: Risk | undefined, timeMs: number | null, theme: Theme): void {
   const data: FeatureCollection = { type: 'FeatureCollection', features: [] }
   for (const r of plan?.routes ?? []) {
     const checkpoints = risk?.routes.find((x) => x.id === r.id)?.checkpoints
@@ -36,9 +37,9 @@ export function showTrucks(map: Map, plan: Plan | undefined, risk: Risk | undefi
     type: 'circle',
     source: SOURCE,
     paint: {
-      'circle-color': '#1b2129',
+      'circle-color': MAP_INK[theme].truck,
       'circle-radius': ['interpolate', ['linear'], ['zoom'], 4, 6, 9, 9],
-      'circle-stroke-color': ROUTE_CASING,
+      'circle-stroke-color': MAP_INK[theme].casing,
       'circle-stroke-width': 2.5,
     },
   })

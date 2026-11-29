@@ -6,6 +6,7 @@ const input = {
   destination: { label: 'Chicago, IL', lat: 41.9, lon: -87.6 },
   depart_at: '2026-11-28T08:00',
   load_lb: 38000,
+  truck_lb: 35000,
 }
 
 function stubFetch(impl: () => Promise<Response>) {
@@ -49,5 +50,6 @@ test('a 200 resolves with the parsed body and sends the right request', async ()
     destination: { lat: 41.9, lon: -87.6 },
     depart_at: '2026-11-28T08:00',
     load_lb: 38000,
+    truck_lb: 35000,
   })
 })

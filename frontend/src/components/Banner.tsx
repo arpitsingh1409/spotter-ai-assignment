@@ -4,7 +4,7 @@ export default function Banner({ message, color }: { message: string; color?: st
     <div
       role="alert"
       style={color ? { borderLeftColor: color } : undefined}
-      className="rounded-md border-l-4 border-ink bg-card px-3 py-2 text-[14px] text-ink shadow-sm"
+      className="rounded-md border border-l-4 border-line border-l-ink bg-card px-3 py-2 text-small text-ink"
     >
       {message}
     </div>

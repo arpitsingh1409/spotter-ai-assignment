@@ -1,25 +1,28 @@
 import type { Feature, FeatureCollection } from 'geojson'
 import { LngLatBounds, type GeoJSONSource, type Map, type Subscription } from 'maplibre-gl'
 import type { Plan, Risk } from '../api/types'
-import { LEVEL_COLOR, ROUTE_CASING, ROUTE_GREY } from '../lib/colors'
+import { levelColor, MAP_INK } from '../lib/colors'
 import { sliceLine } from '../lib/slice'
+import type { Theme } from '../lib/theme'
 
 const SOURCE = 'routes'
+const hooked = new WeakSet<Map>()
 
 /**
  * Draws the plan's routes, each cut into the server's stretches and coloured by their level (grey until the risk
- * is known). Safe to call on every render: the source and layers are made once.
+ * is known). Safe to call on every render: the source and layers are made once per style, so after a theme change
+ * (which clears the map's layers) the next call makes them again in the new theme's colours.
  */
-export function showRoutes(map: Map, plan: Plan | undefined, risk: Risk | undefined, selectedId: string | null): void {
+export function showRoutes(map: Map, plan: Plan | undefined, risk: Risk | undefined, selectedId: string | null, theme: Theme): void {
   const features: Feature[] = (plan?.routes ?? []).flatMap((r) => {
     const properties = { id: r.id, selected: r.id === selectedId, dimmed: selectedId !== null && r.id !== selectedId }
     const stretches = risk?.routes.find((x) => x.id === r.id)?.stretches
     const pieces = stretches
       ? stretches.map((s) => ({
-          color: LEVEL_COLOR[s.level],
+          color: levelColor(s.level, theme),
           coordinates: sliceLine(r.geometry, r.geometry_miles, s.from_mile, s.to_mile),
         }))
-      : [{ color: ROUTE_GREY, coordinates: r.geometry }]
+      : [{ color: MAP_INK[theme].grey, coordinates: r.geometry }]
     return pieces.map(({ color, coordinates }) => ({
       type: 'Feature' as const,
       properties: { ...properties, color },
@@ -40,7 +43,7 @@ export function showRoutes(map: Map, plan: Plan | undefined, risk: Risk | undefi
     source: SOURCE,
     layout: { 'line-join': 'round', 'line-cap': 'round', 'line-sort-key': ['case', ['get', 'selected'], 1, 0] },
     paint: {
-      'line-color': ROUTE_CASING,
+      'line-color': MAP_INK[theme].casing,
       'line-width': ['case', ['get', 'selected'], 10, 7],
       'line-opacity': ['case', ['get', 'dimmed'], 0.5, 1],
     },
@@ -56,6 +59,9 @@ export function showRoutes(map: Map, plan: Plan | undefined, risk: Risk | undefi
       'line-opacity': ['case', ['get', 'dimmed'], 0.4, 1],
     },
   })
+  // Layer listeners belong to the map, not the style, so they outlive a theme change: attach them once per map.
+  if (hooked.has(map)) return
+  hooked.add(map)
   map.on('mouseenter', 'routes-line', () => (map.getCanvas().style.cursor = 'pointer'))
   map.on('mouseleave', 'routes-line', () => (map.getCanvas().style.cursor = ''))
 }

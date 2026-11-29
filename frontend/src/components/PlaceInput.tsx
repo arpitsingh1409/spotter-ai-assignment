@@ -53,7 +53,7 @@ export default function PlaceInput({ label, value, onChange }: Props) {
 
   return (
     <div className="relative">
-      <label id={`${id}-label`} htmlFor={id} className="mb-1 block text-[13px] font-semibold text-muted">{label}</label>
+      <label id={`${id}-label`} htmlFor={id} className="mb-1 block text-small font-semibold text-muted">{label}</label>
       <input
         id={id}
         role="combobox"
@@ -77,7 +77,7 @@ export default function PlaceInput({ label, value, onChange }: Props) {
         onFocus={() => setOpen(true)}
         onBlur={() => setOpen(false)}
         onKeyDown={onKeyDown}
-        className="w-full min-w-0 rounded-md border border-line bg-card px-3 py-2 text-[15px] placeholder:text-muted/70 focus:border-accent focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-accent/25"
+        className="w-full min-w-0 rounded-md border border-line bg-card px-3 py-2 text-body placeholder:text-muted/80 focus:border-accent focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-accent/30"
       />
       {showList && (
         <ul
@@ -85,9 +85,9 @@ export default function PlaceInput({ label, value, onChange }: Props) {
           role="listbox"
           className="absolute z-20 mt-1 w-full overflow-hidden rounded-md border border-line bg-card py-1 shadow-lg shadow-ink/10"
         >
-          {suggestions.isError && <li className="px-3 py-2 text-[14px] text-muted">{suggestions.error.message}</li>}
+          {suggestions.isError && <li className="px-3 py-2 text-small text-muted">{suggestions.error.message}</li>}
           {suggestions.isSuccess && options.length === 0 && (
-            <li className="px-3 py-2 text-[14px] text-muted">No places match. Try a city name.</li>
+            <li className="px-3 py-2 text-small text-muted">No places match. Try a city name.</li>
           )}
           {options.map((p, i) => (
             <li
@@ -100,7 +100,7 @@ export default function PlaceInput({ label, value, onChange }: Props) {
                 pick(p)
               }}
               onMouseEnter={() => setActive(i)}
-              className={`cursor-pointer px-3 py-2 text-[15px] ${i === active ? 'bg-accent-soft text-accent' : ''}`}
+              className={`cursor-pointer px-3 py-2 text-body ${i === active ? 'bg-accent-soft text-accent' : ''}`}
             >
               {p.label}
             </li>
