@@ -47,7 +47,7 @@ Open http://localhost:8080. Inside the container Django runs with debug off, und
 
 ## The API
 
-All requests and answers are JSON. Every error is `{"error": "<one plain sentence>"}` with a fitting status: 400 for bad input (including two places with no truck route between them), 404 for an unknown or expired plan, 429 for too many requests (60 a minute per visitor), 502 when TomTom or Open-Meteo fails, and 503 when a free allowance is used up ("The weather service is busy. Try again in a minute.").
+All requests and answers are JSON. Every error is `{"error": "<one plain sentence>"}` with a fitting status: 400 for bad input (including two places with no truck route between them), 404 for an unknown or expired plan, 429 for too many requests (300 a minute per visitor), 502 when TomTom or Open-Meteo fails, and 503 when an outside service's own limit is reached. That message names the service and which of its limits it was, for example "The free weather service this app uses (Open-Meteo) has reached its limit for this minute. Please try again in a minute."
 
 A search makes three requests: first the plan (the routes), then the risk and the weather picture together. Address suggestions are a fourth request, made while typing. The plan is kept on the server for an hour under a `plan_id`, so the follow-up requests score exactly the routes that were drawn, and switching between 10, 25 and 50 miles does not ask TomTom again.
 
@@ -239,11 +239,11 @@ Where the brief is silent or can be read two ways, this is what the app does:
 ## Limits
 
 - **Arrival times ignore rest breaks.** A real driver must stop under hours-of-service rules, so on any trip longer than about 8 hours of driving the later checkpoints are reached later than shown, and their weather may differ.
-- **The free weather allowance.** Open-Meteo's free plan allows 600 positions a minute and 10,000 a day, and counts every position in a request as one call. So one trip may use at most 380 checkpoints across its three routes and at most 200 weather squares; even the largest trip then fits inside one minute. Both caps are settings in `backend/config/settings.py` (`MAX_CHECKPOINTS`, `MAX_GRID_CELLS`). A position already looked up for the same time window is kept for an hour and never asked for twice, and a checkpoint shared by two routes is asked for once. Two large new trips in the same minute can still use up the allowance; the app then shows "The weather service is busy. Try again in a minute." Open-Meteo's paid plan would lift both limits.
+- **The free weather allowance.** Open-Meteo's free plan allows 600 positions a minute, 5,000 an hour and 10,000 a day, and counts every position in a request as one call. So one trip may use at most 380 checkpoints across its three routes and at most 200 weather squares; even the largest trip then fits inside one minute. Both caps are settings in `backend/config/settings.py` (`MAX_CHECKPOINTS`, `MAX_GRID_CELLS`). A position already looked up for the same time window is kept for an hour and never asked for twice, and a checkpoint shared by two routes is asked for once. Two large new trips in the same minute can still use up the minute's allowance, and about 30 new trips of Denver to Chicago size use up the day's. The app then says whose limit it is and when to come back: "The free weather service this app uses (Open-Meteo) has reached its limit for this minute. Please try again in a minute.", or "... has reached its limit for this hour. Please try again in an hour.", or "... has reached its limit for today. Please try again tomorrow." Open-Meteo's paid plan would lift these limits.
 - **The 10-mile spacing.** 10 miles works when the three routes together need no more than 380 checkpoints, roughly three routes of about 1,200 miles each. Otherwise the 10-mile choice is greyed out with a short note. 50 miles works on any US trip. 25 miles works when the routes are up to about 3,100 miles each, which covers Los Angeles to New York (measured about 2,800 to 3,000 miles per route). Only the very longest mainland trips pass the limit, and then the app starts at 50 miles.
 - **Weather square size.** Squares start about 10 miles wide and grow by a quarter at a time until there are at most 200. On Denver to Chicago, where the three routes spread from Kansas to Minnesota, they came out about 38 miles wide. Each square shows the weather at its centre. (Checkpoints are not affected: they use their own position.)
 - **Plans live in the server's memory for an hour.** The server runs as one process, and Cloud Run is set to exactly one instance, so every request finds the plan. A restart forgets the plans, and the browser then asks for the plan again. A larger setup with several servers would keep plans and weather answers in a shared store such as Redis.
-- **TomTom's free plan** allows a limited number of route and search requests a month, and its licence is for evaluation. The server allows 60 requests a minute per visitor to protect both free allowances.
+- **TomTom's free plan** allows a limited number of route and search requests a month, and its licence is for evaluation. The server allows 300 requests a minute per visitor, which normal use never reaches, to stop a runaway script from using up both free allowances.
 - Coverage is the US. Units are miles, mph, inches and pounds.
 
 ## Performance
@@ -264,7 +264,7 @@ The container image is about 190 MB. The page's main script is about 380 KB when
 ## Tests
 
 ```bash
-cd backend && .venv/bin/pytest -q        # 182 tests
+cd backend && .venv/bin/pytest -q        # 188 tests
 cd frontend && npm test                  # 24 tests
 cd frontend && npm run build             # type-checks, then builds
 ```
@@ -275,7 +275,7 @@ The backend tests cover:
 - Risk: values on and either side of every boundary for wind, rain and snow, both load rules at exactly 30,000 / 40,000 lb and one pound over, and the reason text.
 - Ranking: each rule deciding in turn, ties within a tenth of a mile falling through to driving time, the "why" sentences, and the halfway rule for miles per level.
 - Checkpoints: placement at the start, every interval and the end; a route shorter than one interval; an exact multiple; arrival times across a clock change.
-- Weather: one request for all positions, rain plus showers, the nearest hour, a missing value being an error and never Low, nothing fetched twice, and a busy service.
+- Weather: one request for all positions, rain plus showers, the nearest hour, a missing value being an error and never Low, nothing fetched twice, and the service's minute, hour and day limits each getting their own sentence.
 - TomTom: reading routes and running totals, the detour fallback, dropping detours that repeat a route, no route found, suggestions, and the copyright caption.
 - Plans: the departure window, the empty-truck weight (left out, changed, out of range) and the 80,000 lb cap, the checkpoint limit, unknown (or expired) plans. Two plans that differ only in the empty truck's weight get the same risk levels and ranking.
 - The weather grid and pictures: only squares near the routes are kept, squares grow to fit the cap, and the load rules reach the picture.

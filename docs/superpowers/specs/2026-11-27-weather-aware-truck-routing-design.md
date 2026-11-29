@@ -223,7 +223,7 @@ The corridor grid with a risk level for every square for each of 49 hours (depar
 `cells` lists which grid squares are inside the corridor. Each string in `frames` has one digit (0–4) per listed square. The browser asks for this at the same time as the risk. It fetches its own weather, for the grid squares.
 
 ### Errors
-Every error is `{ "error": "plain-language message" }` with a fitting status: 400 for bad input (including two places with no truck route between them), 404 for an unknown or expired plan, 502 when TomTom or Open-Meteo fails, 503 when a free allowance is used up ("Weather service is busy. Try again in a minute."). The UI shows the message; it never shows a blank map with no explanation.
+Every error is `{ "error": "plain-language message" }` with a fitting status: 400 for bad input (including two places with no truck route between them), 404 for an unknown or expired plan, 502 when TomTom or Open-Meteo fails, 503 when an outside service's own limit is reached (the message names the service and whether it was its minute, hour or day limit). The UI shows the message; it never shows a blank map with no explanation.
 
 ### Input rules
 - `depart_at`: clock time at the origin. Not more than an hour in the past, and at most 13 days ahead (so a 2-day trip still fits inside the 16-day forecast). If any checkpoint falls outside the forecast, the request is rejected with a clear message.

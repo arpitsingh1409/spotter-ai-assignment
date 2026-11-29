@@ -184,10 +184,10 @@ def test_unknown_plan(client):
 
 def test_weather_quota_used_up(client, fetch):
     plan = create(client)
-    busy = QuotaExceeded("The weather service is busy. Try again in a minute.")
+    busy = QuotaExceeded("The free weather service this app uses (Open-Meteo) has reached its limit for this minute. Please try again in a minute.")
     with patch.object(weather, "get_series", side_effect=busy):
         r = risk(client, plan["plan_id"])
-    assert r.status_code == 503 and r.json() == {"error": "The weather service is busy. Try again in a minute."}
+    assert r.status_code == 503 and r.json() == {"error": "The free weather service this app uses (Open-Meteo) has reached its limit for this minute. Please try again in a minute."}
 
 
 def test_weather_is_fetched_once_for_25_then_50(client, fetch):

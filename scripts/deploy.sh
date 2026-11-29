@@ -20,7 +20,7 @@
 #
 # The first run asks once whether to create a build repository (Artifact Registry): answer yes.
 #
-# The rate limit (60 requests a minute) must count per visitor, so the script tells Django to
+# The rate limit (300 requests a minute) must count per visitor, so the script tells Django to
 # trust one proxy (DJANGO_NUM_PROXIES=1, Google's front end). Checked on the first run: 70
 # requests, each with a different made-up X-Forwarded-For header, were refused after the 60th.
 # Repeat that check if the app is ever put behind a different front end.

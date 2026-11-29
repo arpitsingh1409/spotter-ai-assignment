@@ -35,7 +35,7 @@ def test_one_request_for_all_positions_with_the_right_parameters(get_json):
     assert get_json.call_count == 1
     url, params = get_json.call_args.args
     assert url == "https://api.open-meteo.com/v1/forecast"
-    assert get_json.call_args.kwargs == {"service": "The weather service"}
+    assert get_json.call_args.kwargs == {"service": weather.SERVICE}
     assert params == {
         "latitude": "39.739,41.878", "longitude": "-104.99,-87.63",
         "hourly": "wind_speed_10m,wind_gusts_10m,rain,showers,snowfall",
@@ -111,7 +111,7 @@ def test_time_outside_the_window_is_the_same_error(get_json):
 
 
 def test_busy_service_is_passed_on_and_nothing_is_cached(get_json):
-    get_json.side_effect = QuotaExceeded("The weather service is busy. Try again in a minute.")
+    get_json.side_effect = QuotaExceeded("The free weather service this app uses (Open-Meteo) has reached its limit for this minute. Please try again in a minute.")
     with pytest.raises(QuotaExceeded):
         weather.get_series([DENVER], START, END)
     get_json.side_effect = None
@@ -122,7 +122,7 @@ def test_busy_service_is_passed_on_and_nothing_is_cached(get_json):
 
 def test_a_rejected_request_becomes_one_plain_sentence(get_json):
     get_json.side_effect = outside.Rejected(400, {"reason": "bad"})
-    with pytest.raises(UpstreamError, match="The weather service is not responding. Try again shortly."):
+    with pytest.raises(UpstreamError, match=r"\(Open-Meteo\) is not responding. Try again shortly."):
         weather.get_series([DENVER], START, END)
 
 

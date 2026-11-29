@@ -10,7 +10,8 @@ from . import outside
 from .types import Reading
 
 URL = "https://api.open-meteo.com/v1/forecast"
-SERVICE = "The weather service"
+# Named in full so a failure or a reached limit reads as the outside service's, not this app's.
+SERVICE = "The free weather service this app uses (Open-Meteo)"
 HOURLY = "wind_speed_10m,wind_gusts_10m,rain,showers,snowfall"
 MAX_PER_REQUEST = 150
 FORECAST_TTL = 60 * 60
