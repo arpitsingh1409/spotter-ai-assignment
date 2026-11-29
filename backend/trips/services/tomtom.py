@@ -4,6 +4,7 @@ from math import cos, radians
 from urllib.parse import quote
 
 from django.conf import settings
+from django.core.cache import cache
 
 from . import outside
 from ..exceptions import BadRequest, QuotaExceeded, UpstreamError
@@ -18,6 +19,7 @@ METRES_PER_MILE = 1609.344
 NO_ROUTE_CODES = {"NO_ROUTE_FOUND", "MAP_MATCHING_FAILURE"}
 IDS = "ABC"
 FALLBACK_CAPTION = "© TomTom"
+SUGGESTIONS_SECONDS = 86400  # the owner's decision for a demo: remember each suggestion answer for a day
 _caption = None  # remembered after the first success, once per server process
 
 
@@ -121,12 +123,18 @@ def fetch_routes(origin: tuple[float, float], destination: tuple[float, float],
 
 
 def suggest_places(query: str) -> list[dict]:
-    """Up to 5 US places for a partly typed address. Not cached: TomTom's terms forbid it."""
+    """Up to 5 US places for a partly typed address; each answer is remembered for a day."""
+    cache_key = "suggest:" + quote(" ".join(query.lower().split()), safe="")  # no spaces: memcached keys forbid them
+    found = cache.get(cache_key)
+    if found is not None:
+        return found
     params = {"typeahead": "true", "countrySet": "US", "limit": 5}
     body = _get(SEARCH_URL.format(quote(query, safe="")), params)
-    return [{"label": r["address"]["freeformAddress"],
-             "lat": r["position"]["lat"], "lon": r["position"]["lon"]}
-            for r in body.get("results", [])[:5]]
+    places = [{"label": r["address"]["freeformAddress"],
+               "lat": r["position"]["lat"], "lon": r["position"]["lon"]}
+              for r in body.get("results", [])[:5]]
+    cache.set(cache_key, places, SUGGESTIONS_SECONDS)
+    return places
 
 
 def copyright_caption() -> str:

@@ -228,7 +228,7 @@ Where the brief is silent or can be read two ways, this is what the app does:
 22. The weather picture shows the combined risk level for the loaded truck (the load rules apply to it too), not raw wind or rain.
 23. Three routes needing more than 350 checkpoints in total are refused at that spacing with a plain message, because the free weather service counts every position (see Limits).
 24. The server keeps each plan in memory for one hour. If a plan has expired, the browser quietly asks for it again once.
-25. Address suggestions are limited to the US, start after 3 letters and 300 ms without typing, and are not kept on the server, because TomTom's terms do not allow storing its answers there. The browser keeps them in memory until the page is reloaded.
+25. Address suggestions are limited to the US, start after 3 letters and 300 ms without typing, and are remembered by the server for a day, to save lookups. The browser also keeps them in memory until the page is reloaded.
 26. The credit line in the panel uses TomTom's own copyright caption, from TomTom's copyright service, asked for once per server start.
 27. Services: TomTom for routes and address suggestions, Open-Meteo for weather, OpenFreeMap for the map background. Hosting: Google Cloud Run, one always-on instance with its own outgoing address, one container for both halves.
 

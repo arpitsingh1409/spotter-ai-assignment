@@ -127,12 +127,37 @@ SEARCH = {"results": [
 def test_suggestions():
     with patch.object(outside, "get_json", return_value=SEARCH) as get:
         first = suggest_places("Denv")
-        suggest_places("Denv")
+        assert suggest_places("Denv") == first
     assert first == [{"label": "Denver, CO", "lat": 39.74, "lon": -104.99},
                      {"label": "Denver, NC", "lat": 35.53, "lon": -81.03}]
-    assert get.call_count == 2   # TomTom's terms forbid keeping answers on the server
+    assert get.call_count == 1   # the second answer comes from the server's memory
     params = get.call_args.args[1]
     assert params["countrySet"] == "US" and params["typeahead"] == "true" and params["limit"] == 5
+
+
+def test_suggestions_share_one_entry_across_spelling_and_spacing():
+    with patch.object(outside, "get_json", return_value=SEARCH) as get:
+        for text in ["Denv", " denv ", "DENV"]:
+            suggest_places(text)
+        suggest_places("Den  ver")
+        suggest_places("den ver")
+    assert get.call_count == 2   # one for "denv", one for "den ver"
+
+
+def test_failed_suggestions_are_not_remembered():
+    with patch.object(outside, "get_json", side_effect=UpstreamError("down")) as get:
+        with pytest.raises(UpstreamError):
+            suggest_places("Denv")
+    with patch.object(outside, "get_json", return_value=SEARCH) as get:
+        assert len(suggest_places("Denv")) == 2
+    assert get.call_count == 1
+
+
+def test_an_empty_suggestion_answer_is_remembered():
+    with patch.object(outside, "get_json", return_value={"results": []}) as get:
+        assert suggest_places("zzzz") == []
+        assert suggest_places("zzzz") == []
+    assert get.call_count == 1
 
 
 CAPTION = {"copyrightsCaption": "Copyright 2026 TomTom International BV"}
