@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { Place, Plan, TripInput } from '../api/types'
-import { defaultDeparture } from '../lib/departure'
+import { dayLabel, defaultDeparture, departureDays, timeLabel, TIMES } from '../lib/departure'
 import { parseLb, wholeTruckLine } from '../lib/format'
 import PlaceInput from './PlaceInput'
 
@@ -29,6 +29,39 @@ function WeightBox({ id, label, value, onChange }: { id: string; label: string; 
   )
 }
 
+/** A list box that looks like the other fields: the day and the time of leaving. */
+function Pick({ label, value, options, text, onChange, className }: {
+  label: string
+  value: string
+  options: string[]
+  text(option: string): string
+  onChange(v: string): void
+  className: string
+}) {
+  return (
+    <div className={`relative min-w-0 ${className}`}>
+      <select
+        aria-label={label}
+        aria-describedby="leave-hint"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className={`${field} cursor-pointer appearance-none truncate pr-9`}
+      >
+        {options.map((o) => (
+          <option key={o} value={o}>{text(o)}</option>
+        ))}
+      </select>
+      <svg
+        viewBox="0 0 16 16"
+        className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted"
+        fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"
+      >
+        <path d="m4 6 4 4 4-4" />
+      </svg>
+    </div>
+  )
+}
+
 interface Props {
   onSubmit(input: TripInput): void
   loading: boolean
@@ -40,6 +73,8 @@ export default function TripForm({ onSubmit, loading, plan }: Props) {
   const [origin, setOrigin] = useState<Place | null>(null)
   const [destination, setDestination] = useState<Place | null>(null)
   const [departAt, setDepartAt] = useState(() => defaultDeparture(Date.now()))
+  const [days] = useState(() => departureDays(Date.now()))
+  const [day, time] = departAt.split('T')
   const [load, setLoad] = useState('38,000')
   const [truck, setTruck] = useState('35,000')
   const [missing, setMissing] = useState(false)
@@ -65,21 +100,31 @@ export default function TripForm({ onSubmit, loading, plan }: Props) {
     <form onSubmit={submit} className="space-y-4" noValidate>
       <PlaceInput label="From" value={origin} onChange={setOrigin} />
       <PlaceInput label="To" value={destination} onChange={setDestination} />
-      <div className="min-w-0">
-        <label htmlFor="leave" className={fieldLabel}>Leave</label>
-        <input
-          id="leave"
-          type="datetime-local"
-          required
-          value={departAt}
-          onChange={(e) => setDepartAt(e.target.value)}
-          aria-describedby="leave-hint"
-          className={field}
-        />
+      <fieldset className="min-w-0">
+        <legend className={fieldLabel}>Leave</legend>
+        <div className="flex gap-2">
+          <Pick
+            label="Departure day"
+            value={day}
+            options={days}
+            text={dayLabel}
+            onChange={(d) => setDepartAt(`${d}T${time}`)}
+            className="flex-1"
+          />
+          <Pick
+            label="Departure time"
+            value={time}
+            options={TIMES}
+            text={timeLabel}
+            onChange={(t) => setDepartAt(`${day}T${t}`)}
+            className="w-[7.5rem]"
+          />
+        </div>
         <p id="leave-hint" className={hint}>
-          Clock time at the origin. Starts at the next full hour on the US Eastern clock.
+          <span className="block">Origin&rsquo;s local time, like all times on this page.</span>
+          <span className="block">Prefilled with the next full hour, US Eastern.</span>
         </p>
-      </div>
+      </fieldset>
       <div className="space-y-3">
         <WeightBox id="load" label="Load" value={load} onChange={setLoad} />
         <WeightBox id="truck" label="Empty truck and trailer" value={truck} onChange={setTruck} />
